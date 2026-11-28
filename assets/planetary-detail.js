@@ -1,4 +1,5 @@
 import { disposeObject3DResources, disposeResourcesIfUnreferenced } from "./three-resource-lifecycle.js?v=phase-1c-dispose-r1";
+import { attachInstancedWind } from "./environment-effects.js?v=water-blackhole-r2";
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const fract=v=>v-Math.floor(v);
 const seeded=(i,seed=1)=>fract(Math.sin((i+1)*127.1+(seed+3)*311.7)*43758.5453123);
@@ -373,12 +374,28 @@ export function createPlanetaryDetail(THREE,world,{
   finish(fragments);
  }
 
+ const windEffects=[],windMaterials=new Set();
+ const windStrength=({performance:.032,balanced:.052,cinematic:.074,"4k":.086,"8k":.094}[quality]||.052);
+ const registerWind=container=>container.traverse(object=>{
+  if(!object.isInstancedMesh||!object.material)return;
+  const materials=Array.isArray(object.material)?object.material:[object.material];
+  for(let i=0;i<materials.length;i++){
+   const material=materials[i];
+   if(!material||windMaterials.has(material))continue;
+   windMaterials.add(material);
+   windEffects.push(attachInstancedWind(material,{strength:windStrength}));
+  }
+ });
+ registerWind(foliage);registerWind(grassGroup);
+ root.userData.windControllerCount=windEffects.length;
  root.userData.detailTextures=textureBundles;
  root.userData.disposeTextures=()=>{
   const textures=[];
   for(const maps of textureBundles)for(const value of Object.values(maps))if(value?.isTexture)textures.push(value);
   let scope=root;while(scope.parent)scope=scope.parent;
   disposeResourcesIfUnreferenced(textures,scope,root);
+  for(let i=0;i<windEffects.length;i++)windEffects[i].dispose();
+  windEffects.length=0;windMaterials.clear();
   textureBundles.length=0;
  };
  root.userData.detailBudget=budget;
@@ -393,6 +410,7 @@ export function createPlanetaryDetail(THREE,world,{
   return replacement;
  };
  root.userData.update=(time,dt)=>{
+  for(let i=0;i<windEffects.length;i++)windEffects[i].update(time);
   foliage.rotation.z=kind===0?Math.sin(time*.28)*.003:0;
   floaters.rotation.y+=dt*(kind===3?.018:kind===4?.008:.003);
   floaters.position.y=kind===3?Math.sin(time*.42)*1.6:Math.sin(time*.18)*.45;
