@@ -14,10 +14,12 @@ for (const state of [noon, sunset, midnight, dawn]) {
   assert.ok(Number.isFinite(state.sunElevation));
   assert.ok(Number.isFinite(state.daylight) && state.daylight >= 0 && state.daylight <= 1);
   assert.ok(Number.isFinite(state.night) && state.night >= 0 && state.night <= 1);
+  assert.ok(Number.isFinite(state.twilight) && state.twilight >= 0 && state.twilight <= 1);
   assert.ok(state.sunDirection.length === 3 && state.sunDirection.every(Number.isFinite));
 }
 assert.ok(noon.daylight > midnight.daylight, "noon must be brighter than midnight");
 assert.ok(midnight.night > noon.night, "night factor must rise after sunset");
+assert.ok(sunset.twilight > noon.twilight && sunset.twilight > midnight.twilight, "the warm light peak must sit at the horizon rather than noon or deep night.");
 assert.ok(dawn.daylight > midnight.daylight, "dawn must return toward daytime");
 assert.deepEqual(sampleAtmosphereCycle(1200, 1200), noon, "the cycle must repeat exactly at its duration boundary");
 assert.deepEqual(sampleAtmosphereCycle(-10, 1200), noon, "negative elapsed time clamps to the first frame");
