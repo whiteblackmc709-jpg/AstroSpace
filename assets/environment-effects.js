@@ -132,13 +132,7 @@ export function attachWaterSurface(material, options = {}) {
     shader.vertexShader = replaceRequired(
       shader.vertexShader,
       "#include <common>",
-      "#include <common>\nuniform float uAstrospaceWaterTime;\nuniform float uAstrospaceWaterAmplitude;\nvarying vec2 vAstrospaceWaterUv;",
-      "AstroSpace water"
-    );
-    shader.vertexShader = replaceRequired(
-      shader.vertexShader,
-      "#include <uv_vertex>",
-      "#include <uv_vertex>\nvAstrospaceWaterUv = uv;",
+      "#include <common>\nuniform float uAstrospaceWaterTime;\nuniform float uAstrospaceWaterAmplitude;\nvarying vec3 vAstrospaceWaterPosition;",
       "AstroSpace water"
     );
     shader.vertexShader = replaceRequired(
@@ -147,22 +141,23 @@ export function attachWaterSurface(material, options = {}) {
       `#include <begin_vertex>
         float astrospaceWaveA = sin(position.x * 0.022 + position.z * 0.013 + uAstrospaceWaterTime * 0.82);
         float astrospaceWaveB = sin(position.x * 0.051 - position.z * 0.019 - uAstrospaceWaterTime * 0.57);
-        transformed.y += (astrospaceWaveA * 0.72 + astrospaceWaveB * 0.28) * uAstrospaceWaterAmplitude;`,
+        transformed.y += (astrospaceWaveA * 0.72 + astrospaceWaveB * 0.28) * uAstrospaceWaterAmplitude;
+        vAstrospaceWaterPosition = transformed;`,
       "AstroSpace water"
     );
 
     shader.fragmentShader = replaceRequired(
       shader.fragmentShader,
       "#include <common>",
-      "#include <common>\nuniform float uAstrospaceWaterTime;\nuniform vec3 uAstrospaceWaterDeep;\nuniform vec3 uAstrospaceWaterFoam;\nvarying vec2 vAstrospaceWaterUv;",
+      "#include <common>\nuniform float uAstrospaceWaterTime;\nuniform vec3 uAstrospaceWaterDeep;\nuniform vec3 uAstrospaceWaterFoam;\nvarying vec3 vAstrospaceWaterPosition;",
       "AstroSpace water"
     );
     shader.fragmentShader = replaceRequired(
       shader.fragmentShader,
       "#include <opaque_fragment>",
       `float astrospaceFresnel = pow(1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0), 3.0);
-        float astrospaceFoamWave = 0.5 + 0.5 * sin(vAstrospaceWaterUv.x * 64.0
-          + vAstrospaceWaterUv.y * 21.0 + uAstrospaceWaterTime * 1.4);
+        float astrospaceFoamWave = 0.5 + 0.5 * sin(vAstrospaceWaterPosition.x * 0.045
+          + vAstrospaceWaterPosition.z * 0.018 + uAstrospaceWaterTime * 1.4);
         outgoingLight = mix(outgoingLight, uAstrospaceWaterDeep, 0.10 + astrospaceFresnel * 0.24);
         outgoingLight += uAstrospaceWaterFoam * smoothstep(0.91, 0.985, astrospaceFoamWave) * 0.09;
         #include <opaque_fragment>`,
@@ -248,7 +243,7 @@ export function createBlackHoleEventVfx(THREE, options = {}) {
     ring.rotation.set(spec.tilt, index * 0.24, index * -0.16);
     ring.position.y = index === 1 ? 1.2 : index === 2 ? -1.1 : 0;
     group.add(ring);
-    return { mesh: ring, speed: spec.speed };
+    return { mesh: ring, speed: spec.speed, baseRotationY: ring.rotation.y };
   });
 
   const accretion = new THREE.Mesh(
@@ -302,7 +297,7 @@ export function createBlackHoleEventVfx(THREE, options = {}) {
     core.rotation.y = time * 0.13;
     lensGlow.scale.setScalar(1 + Math.sin(time * 1.6) * 0.018);
     accretion.rotation.z = time * 0.035;
-    for (const ring of rings) ring.mesh.rotation.y += deltaSeconds * ring.speed;
+    for (const ring of rings) ring.mesh.rotation.y = ring.baseRotationY + time * ring.speed;
     for (let index = 0; index < particles.length; index++) {
       const particle = particles[index];
       const angle = particle.angle + time * particle.speed;
