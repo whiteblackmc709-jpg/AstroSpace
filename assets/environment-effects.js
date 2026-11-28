@@ -321,3 +321,69 @@ export function createBlackHoleEventVfx(THREE, options = {}) {
   group.userData.update(0, 0);
   return group;
 }
+
+
+/**
+ * Build a shallow ocean patch for the oceanic frontier. The mesh is local to a
+ * region and its quality-scaled tessellation keeps wave displacement restrained.
+ */
+export function createOceanSurface(THREE, world = {}, options = {}) {
+  if (!THREE?.PlaneGeometry || !THREE?.MeshPhysicalMaterial || !THREE?.Mesh) {
+    throw new TypeError("Three.js PlaneGeometry, MeshPhysicalMaterial and Mesh are required.");
+  }
+  const quality = String(options.quality || "balanced");
+  const segments = ({
+    performance: 28,
+    balanced: 40,
+    cinematic: 64,
+    "4k": 80,
+    "8k": 96
+  })[quality] || 40;
+  const size = clamp(Number(options.size) || 2200, 600, 4000);
+  const seaLevel = Number.isFinite(options.seaLevel) ? options.seaLevel : -8;
+  const position = options.position || {};
+  const palette = Array.isArray(world.palette) ? world.palette : [];
+  const deepColor = options.deepColor || palette[0] || "#071c30";
+  const foamColor = options.foamColor || palette[3] || world.accent || "#9cf6eb";
+  const geometry = new THREE.PlaneGeometry(size, size, segments, segments);
+  geometry.rotateX(-Math.PI / 2);
+  geometry.computeVertexNormals?.();
+  const material = new THREE.MeshPhysicalMaterial({
+    color: "#ffffff",
+    roughness: 0.18,
+    metalness: 0.12,
+    clearcoat: 1,
+    clearcoatRoughness: 0.035,
+    envMapIntensity: 1.25,
+    emissive: deepColor,
+    emissiveIntensity: 0.045,
+    side: THREE.DoubleSide
+  });
+  const amplitude = quality === "performance" ? 0.045
+    : quality === "balanced" ? 0.075
+      : quality === "cinematic" ? 0.11 : 0.13;
+  const wave = attachWaterSurface(material, {
+    deepColor, foamColor, amplitude
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = "ASTROSPACE_OCEAN_SURFACE";
+  mesh.position.set(
+    Number(position.x) || 0,
+    seaLevel,
+    Number(position.z) || 0
+  );
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  mesh.userData = {
+    ...mesh.userData,
+    effectType: "ocean-water",
+    renderGroup: "river",
+    quality,
+    segments,
+    shaderUniforms: wave.uniforms,
+    update(timeSeconds) { wave.update(timeSeconds); },
+    setAmplitude(value) { wave.setAmplitude(value); },
+    disposeEffect() { wave.dispose(); }
+  };
+  return mesh;
+}
