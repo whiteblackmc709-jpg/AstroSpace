@@ -47,3 +47,24 @@ The test browser uses SwiftShader software rendering. Its timings are not repres
 The playable terrain now combines higher segment tiers, biome-aware vertex variation, sharper relief sampling, the streamed PBR maps and a separate instanced detail layer per biome. The layer is quality-budgeted and contains forest canopy/leaf geometry, fern blades and ground cover, reef fans and bioluminescent nodes, basalt and fissure meshes, floating gravity fragments, high-altitude cloud islands, and cryosphere spires/fragments. A wider atmospheric shader, star layers and multi-band aurora ribbons add sky depth. Reflections now use a 2048 × 1024 procedural nebula environment.
 
 The new detail meshes remain procedural and use GPU instancing; this update does not claim authored photogrammetry, native Nanite/Lumen, ray tracing or parity with a commercial Unreal Engine title. 
+
+## Optional cinematic post-processing (Phase 1)
+
+The /play renderer now wires assets/postfx.js as an optional composition stage. The page import map pins both the core specifier and the examples/jsm/ addon path to Three.js 0.170.0, matching the direct module URL in play.js. Do not introduce a second Three.js instance.
+
+The high-level order is:
+
+1. RenderPass.
+2. GTAOPass when the selected quality profile enables AO and the addon initializes.
+3. UnrealBloomPass with a high emissive threshold.
+4. A custom per-world grade pass (lift/gamma/gain, split shadow/highlight tint, vignette, film grain, subtle chromatic edge shift and dithering).
+5. SMAA only as a WebGL1 fallback when MSAA is unavailable.
+6. OutputPass last, where final tone mapping and output color conversion are applied.
+
+The composer target uses HalfFloatType and multisample count 4 for Cinematic/4K and 8 for 8K, subject to browser/WebGL support. Performance uses renderer.render directly. Balanced uses bloom + grade. The higher tiers enable AO plus the target samples. Composer pixel ratio and size follow the same render scale set by syncRenderScale(), including adaptive governor changes.
+
+All addon construction and frame operations are isolated. A failed import, shader update, resize or composer render disposes the optional pipeline and returns to the original direct render path. Debug query off=post forces this fallback. The CSS .world-grade and .film-grain selectors remain in the stylesheet and are transparent only when the shader grade is active.
+
+The Reduced Flash & Bloom toggle reduces bloom energy and disables chromatic aberration. System reduced-motion preference is combined with the existing game setting. Keep the mission marker, guardian telegraph and HUD contrast tests as the priority when adjusting the grade.
+
+The automated post-FX contract covers profile selection, all six procedural grade presets, HalfFloat/MSAA setup, OutputPass ordering, quality switching, resize propagation and failure fallback. This test is not a substitute for a browser visual review. No new per-tier GPU timing or per-world screenshot is claimed until the development capture harness is run on a named browser/GPU configuration.
