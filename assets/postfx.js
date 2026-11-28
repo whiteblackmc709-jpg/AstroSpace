@@ -298,7 +298,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
     gradePass = new ShaderPass(createGradeShader(THREE, width, height));
     composer.addPass(gradePass);
 
-    if (profile.smaa && !renderer.capabilities?.isWebGL2 && typeof SMAAPass === "function") {
+    if (profile.smaa && renderer.capabilities?.isWebGL2 === false && typeof SMAAPass === "function") {
       smaaPass = new SMAAPass(width * pixelRatio, height * pixelRatio);
       composer.addPass(smaaPass);
     }
