@@ -21,6 +21,7 @@ jobs:
           node --check assets/pbr-surfaces.js
           node --check assets/planetary-detail.js
           node --check assets/three-resource-lifecycle.js
+          node --check assets/postfx.js
           node --check play/debug-harness.js
           node --check play/quality-profile.js
           node --check play/terrain-sampling.js
@@ -60,6 +61,7 @@ jobs:
           node tests/test_campaign.mjs
           node tests/test_interplanetary_travel.mjs
           node tests/test_pbr_surface.mjs
+          node tests/test_postfx.mjs
           node tests/test_webgl_boot.mjs
           node tests/test_debug_harness.mjs
           node tests/test_quality_profile.mjs
