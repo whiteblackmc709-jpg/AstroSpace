@@ -142,6 +142,26 @@ const GRADE_SHADER = {
     }`
 };
 
+function createGradeShader(THREE, width, height) {
+  return {
+    ...GRADE_SHADER,
+    uniforms: {
+      tDiffuse: { value: null },
+      uLift: { value: vector3(THREE, [0, 0, 0]) },
+      uGamma: { value: vector3(THREE, [1, 1, 1]) },
+      uGain: { value: vector3(THREE, [1, 1, 1]) },
+      uShadowTint: { value: vector3(THREE, [0, 0, 0]) },
+      uHighlightTint: { value: vector3(THREE, [0, 0, 0]) },
+      uVignette: { value: 0.15 },
+      uGrain: { value: 0.01 },
+      uAberration: { value: 0.00015 },
+      uReducedFlash: { value: 0 },
+      uTime: { value: 0 },
+      uResolution: { value: new THREE.Vector2(width, height) }
+    }
+  };
+}
+
 const DEFAULT_ADDON_LOADER = async () => {
   const [composer, renderPass, bloom, shader, output, gtao, smaa] = await Promise.all([
     import("three/addons/postprocessing/EffectComposer.js"),
@@ -207,8 +227,8 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
   const onWarning = typeof options.onWarning === "function" ? options.onWarning : () => {};
   if (!THREE || !renderer?.render) return fallbackController(renderer || { render() {} });
 
-  const width = Math.max(1, Math.floor(options.width || 1));
-  const height = Math.max(1, Math.floor(options.height || 1));
+  let width = Math.max(1, Math.floor(options.width || 1));
+  let height = Math.max(1, Math.floor(options.height || 1));
   let pixelRatio = Math.max(0.25, Number(options.pixelRatio) || 1);
   let profile = resolvePostFXProfile(options.quality);
   let requestedEnabled = options.enabled !== false;
@@ -275,7 +295,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
       profile.bloomStrength, 0.16, profile.bloomThreshold
     );
     composer.addPass(bloomPass);
-    gradePass = new ShaderPass(GRADE_SHADER);
+    gradePass = new ShaderPass(createGradeShader(THREE, width, height));
     composer.addPass(gradePass);
 
     if (profile.smaa && !renderer.capabilities?.isWebGL2 && typeof SMAAPass === "function") {
@@ -364,6 +384,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
     setSize(nextWidth, nextHeight, nextPixelRatio = pixelRatio) {
       const w = Math.max(1, Math.floor(nextWidth || width));
       const h = Math.max(1, Math.floor(nextHeight || height));
+      width = w; height = h;
       pixelRatio = Math.max(0.25, Number(nextPixelRatio) || 1);
       try {
         composer?.setPixelRatio?.(pixelRatio);
