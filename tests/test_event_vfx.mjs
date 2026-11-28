@@ -23,8 +23,9 @@ assert.ok(debris, "Orbital fragments must be instanced, not one draw call per sh
 assert.ok(debris.count >= 32, "Cinematic profile should show a readable debris orbit");
 
 const matrixBefore = debris.instanceMatrix.array.slice();
+const versionBefore = debris.instanceMatrix.version;
 effect.userData.update(2.5, 1 / 60);
-assert.equal(debris.instanceMatrix.needsUpdate, true);
+assert.ok(debris.instanceMatrix.version > versionBefore, "Instance buffer must be marked for upload after animation.");
 assert.notDeepEqual(debris.instanceMatrix.array, matrixBefore,
   "The vortex debris must move without recreating the instanced mesh");
 const firstSnapshot = debris.instanceMatrix.array.slice();
