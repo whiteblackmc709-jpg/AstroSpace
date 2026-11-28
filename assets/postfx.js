@@ -240,6 +240,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
   let planetId = PLANET_GRADE_PRESETS[options.planetId] ? options.planetId : "kharon";
   let composer = null, renderPass = null, aoPass = null, bloomPass = null, bokehPass = null;
   let gradePass = null, outputPass = null, smaaPass = null, target = null;
+  let BokehPass = null;
   let photoMode = false;
   let targetGrade = getPlanetGrade(planetId);
   const currentGrade = {
@@ -271,7 +272,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
     const OutputPass = resolveConstructor(addons?.OutputPass, "OutputPass");
     const GTAOPass = resolveConstructor(addons?.GTAOPass, "GTAOPass");
     const SMAAPass = resolveConstructor(addons?.SMAAPass, "SMAAPass");
-    const BokehPass = resolveConstructor(addons?.BokehPass, "BokehPass");
+    BokehPass = resolveConstructor(addons?.BokehPass, "BokehPass");
     if (![EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass].every(value => typeof value === "function")) {
       throw new Error("Required Three.js post-processing addons are unavailable.");
     }
