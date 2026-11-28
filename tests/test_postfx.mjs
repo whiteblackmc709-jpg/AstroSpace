@@ -133,6 +133,8 @@ pipeline.setQuality("8k");
 assert.equal(pipeline.getProfile().samples, 8);
 pipeline.setReducedFlash(true);
 assert.equal(pipeline.getReducedFlash(), true);
+assert.equal(pipeline.isEnabled(), true, "8K must keep the composer enabled for photo capture");
+assert.equal(pipeline.supportsPhotoMode(), true, "The optional BokehPass should be available to the composer");
 assert.equal(pipeline.setPhotoMode(true, 24), true);
 const bokeh = pipeline.composer.passes.find(pass => pass instanceof FakeBokeh);
 assert.ok(bokeh, "Photo Mode must add an optional BokehPass");
