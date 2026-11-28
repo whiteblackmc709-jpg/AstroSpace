@@ -21,11 +21,15 @@ assert.deepEqual(invalid, { debug: false, seed: null, bookmark: null, lockscale:
 const negative = parsePlayDebugOptions("?debug=1&seed=-17&bookmark=aether");
 assert.deepEqual(negative, { debug: true, seed: -17, bookmark: "aether", lockscale: null, off: [] });
 
-assert.deepEqual(Object.keys(PLAY_DEBUG_BOOKMARKS), ["near", "mid", "far", "orbit", "aether"]);
+assert.deepEqual(Object.keys(PLAY_DEBUG_BOOKMARKS), ["near", "mid", "far", "orbit", "avatar", "grazing", "aether"]);
 for (const bookmark of Object.values(PLAY_DEBUG_BOOKMARKS)) {
   assert.ok(Number.isFinite(bookmark.yaw) && Number.isFinite(bookmark.pitch));
   assert.ok(bookmark.distance > 0);
 }
+assert.ok(PLAY_DEBUG_BOOKMARKS.avatar.distance < PLAY_DEBUG_BOOKMARKS.near.distance, "avatar bookmark frames the hero at close range");
+assert.ok(PLAY_DEBUG_BOOKMARKS.grazing.pitch < PLAY_DEBUG_BOOKMARKS.mid.pitch, "grazing bookmark lowers the camera angle for terrain detail");
+assert.equal(parsePlayDebugOptions("?debug=1&bookmark=avatar").bookmark, "avatar");
+assert.equal(parsePlayDebugOptions("?debug=1&bookmark=grazing").bookmark, "grazing");
 assert.equal(PLAY_DEBUG_BOOKMARKS.aether.flight, true);
 assert.ok(PLAY_DEBUG_BOOKMARKS.aether.altitude > 0);
 assert.deepEqual(PLAY_DEBUG_OFF_FLAGS, ["shadows", "terrainpbr", "grass", "foliage", "river", "rocks", "sky", "fog", "hud", "post"]);
