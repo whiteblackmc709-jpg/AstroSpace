@@ -37,8 +37,8 @@ assert.match(source, /setFromUnitVectors\(new THREE\.Vector3\(0,1,0\),new THREE\
   "Branch and coral segments must align from the up axis using Vector3 directions.");
 assert.match(source, /userData\.setQuality=/, "The active biome detail pass must rebuild on quality changes.");
 assert.match(source,/attachInstancedWind/, "Biome leaves and ground cover must share the deterministic wind field.");
-assert.match(source,/windEffects\.forEach\(effect=>effect\.update\(time\)\)/, "Wind uniforms must update without rebuilding instance matrices.");
-assert.match(source,/windEffects\.forEach\(effect=>effect\.dispose\(\)\)/, "Wind material hooks must be released during biome disposal.");
+assert.match(source,/for\(let i=0;i<windEffects\.length;i\+\+\)windEffects\[i\]\.update\(time\)/, "Wind uniforms must update without rebuilding instance matrices or allocating per-frame callbacks.");
+assert.match(source,/for\(let i=0;i<windEffects\.length;i\+\+\)windEffects\[i\]\.dispose\(\)/, "Wind material hooks must be released during biome disposal.");
 for (const feature of ["canopyTrees","reefColonies","basaltColumns","gravityShards","skyIslands","iceSpire"]) {
   assert.ok(source.includes(feature), "Missing biome-specific system: " + feature);
 }
