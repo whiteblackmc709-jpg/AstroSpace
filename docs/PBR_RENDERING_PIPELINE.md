@@ -68,3 +68,20 @@ All addon construction and frame operations are isolated. A failed import, shade
 The Reduced Flash & Bloom toggle reduces bloom energy and disables chromatic aberration. System reduced-motion preference is combined with the existing game setting. Keep the mission marker, guardian telegraph and HUD contrast tests as the priority when adjusting the grade.
 
 The automated post-FX contract covers profile selection, all six procedural grade presets, HalfFloat/MSAA setup, OutputPass ordering, quality switching, resize propagation and failure fallback. This test is not a substitute for a browser visual review. No new per-tier GPU timing or per-world screenshot is claimed until the development capture harness is run on a named browser/GPU configuration.
+
+
+## Environment animation and water surfaces
+
+The playable scene samples a deterministic local atmosphere cycle from elapsed visual time. The cycle returns daylight, night and twilight weights plus a sun direction; it does not advance mission/campaign time. The composition root interpolates per-world lighting and fog and adjusts star/glow response.
+
+`attachInstancedWind` adds a shared time/strength uniform pair to instanced vegetation materials. It bends the blade vertex position in the vertex shader and updates only the time uniform each frame. Biome detail registers unique materials at construction and disposes the hook when the detail group is replaced.
+
+`attachWaterSurface` adds small multi-frequency vertical waves, depth tint, view-angle response and moving foam accents to an existing PBR material. `createOceanSurface` uses quality-tier tessellation for Nerith. The current ocean is a bounded procedural patch; it does not include shoreline foam simulation, wave/reflection probes, refraction, or physically based fluid dynamics.
+
+## Other optional visual systems
+
+- `createBlackHoleEventVfx` builds a seeded instanced debris field, dark singularity core, glow shell, torus lens rings and accretion disk. The event owner removes/disposes the group at event end.
+- `resolveCameraClip` clamps the third-person boom against the streamed terrain only, reusing caller-owned scratch vectors and hit array.
+- `assets/postfx.js` includes optional BokehPass DOF for Photo Mode; the effect is inserted before OutputPass and disposed when Photo Mode exits.
+
+These modules have contract tests and are included in CI. Shader screenshots and physical-GPU performance measurements are still pending.
