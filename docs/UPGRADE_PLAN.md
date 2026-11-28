@@ -1,10 +1,20 @@
 # AstroSpace: Quantum Awakening — Upgrade Plan
 
+> **Cập nhật thực thi — 2026-11-28**
+>
+> Tài liệu này bắt đầu như kế hoạch trước khi có các lớp hình ảnh. Các dòng trạng thái bên dưới trong phần Phase 1/2A-1 ghi lại quyết định và lịch sử của nhánh nền; không được hiểu là mô tả đầy đủ HEAD hiện tại.
+>
+> Trên nhánh `visual/cinematic-grade`, các phần đã có mã nguồn và contract CI gồm: pipeline post-processing theo quality tier và grade sáu hành tinh; day/night/twilight, chiếu sáng/sương/sao; shader water cho sông Elyndra và ocean patch Nerith; wind deformation cho instanced vegetation; VFX hố đen sự kiện Vanthris; camera boom collision; secondary motion A.R.I.A.-07; Photo Mode depth of field có fallback. Chi tiết cùng hash CI/Preview ở [visual QA report](visual-qa/REPORT.md) và checklist [TASKS.md](../TASKS.md).
+>
+> **Chưa được coi là hoàn tất:** chạy screenshot harness trên browser thật, duyệt ảnh/đường chân trời/biên LOD/đọc telegraph, đo GPU trên thiết bị có tên cụ thể, profile p50/p95/1% low, và kiểm tra ổn định tài nguyên 10 phút. Height fog/mist/god rays, cải tiến stable/contact/rim shadows, terrain wetness/shoreline/refraction, weather states và art assets sản xuất còn đang chờ. Contract CI xanh không thay thế visual/GPU sign-off.
+>
+> Nhánh visual hiện đi từ `phase/1a-measurement-harness`; `main` và PR #14 không bị sửa/merge. Preview Vercel có thể được tạo cho nhánh này, nhưng không có production promotion trong bước này.
+
 Cơ sở: Phase 0 Audit 2026-11-14 và các chỉnh sửa được chủ dự án duyệt 2026-11-14.
 Repository: whiteblackmc709-jpg/AstroSpace
-Base: main / 455056958165bb0bae6cd2a1af171ac7930cf782
-Branch: phase/1a-measurement-harness
-Trạng thái: Phase 1A đang triển khai; chưa bắt đầu thay đổi hình ảnh.
+Base: `phase/1a-measurement-harness` / `fb52312968b0439e01562a2991337de211204b3d`
+Branch thực thi hiện tại: `visual/cinematic-grade` (feature branch)
+Trạng thái: các mốc Phase 1A/1C/2A-1 là lịch sử nền; nhánh visual đã bổ sung một phần các lớp cinematic. Xem `docs/visual-qa/REPORT.md` và `TASKS.md` để biết trạng thái thực tế.
 
 ## 1. Nguyên tắc bất biến
 
