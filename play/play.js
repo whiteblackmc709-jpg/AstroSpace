@@ -1332,7 +1332,7 @@ function scanPulse(){
  const dist=Math.round(avatar.group.position.distanceTo(target.position));toast("SCANNER LOCK // "+target.userData.label+" // "+dist+" M");AudioSystem.playSfx("scan");
  if(target.userData.beam){target.userData.beam.material.opacity=.26;setTimeout(()=>{if(target.userData.beam)target.userData.beam.material.opacity=.085;},900);}
 }
-function togglePhotoMode(){document.body.classList.toggle("photo-mode");toast(document.body.classList.contains("photo-mode")?"PHOTO MODE // HUD HIDDEN":"PHOTO MODE // HUD RESTORED");}
+function togglePhotoMode(){document.body.classList.toggle("photo-mode");const active=document.body.classList.contains("photo-mode"),dof=postFx?.setPhotoMode(active,cameraDistance)===true;toast(active?(dof?"PHOTO MODE // DEPTH OF FIELD ACTIVE":"PHOTO MODE // HUD HIDDEN"):"PHOTO MODE // HUD RESTORED");}
 function clearWorldEvent(){
  for(const entity of activeEventEntities){entity.userData.active=false;worldRoot?.remove(entity);}
  activeEventEntities=[];
