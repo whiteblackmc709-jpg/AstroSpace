@@ -1,37 +1,54 @@
 # AstroSpace visual upgrade report
 
-**Branch:** visual/cinematic-grade  
-**Base:** phase/1a-measurement-harness at fb52312968b0439e01562a2991337de211204b3d  
-**Status:** Phase 0 capture tooling and Phase 1 post-processing foundation implemented; browser visual QA and Phases 2–9 remain open.
+**Branch:** `visual/cinematic-grade`  
+**Base:** `phase/1a-measurement-harness` at `fb52312968b0439e01562a2991337de211204b3d`  
+**Scope delivered:** deterministic capture tooling, optional cinematic post-processing, environment/water/wind/event/camera/character presentation layers.  
+**Release status:** source and CI contracts are progressing; real-browser visual approval and physical-GPU performance sign-off remain pending.
 
-## Delivered
+## Delivered in this branch
 
-### Phase 0 — deterministic capture tooling
-- Added tools/capture.mjs, an optional Playwright/Chromium dev tool. It captures six worlds × five quality tiers plus avatar-closeup and terrain-grazing shots, and writes screenshot files and renderer overlay/console records to docs/visual-qa/<phase>/.
-- Pinned diagnostic bookmarks avatar and grazing were added to the debug harness and its tests.
-- The existing immutable baseline was copied into baseline.md by reference, with its exact five-bookmark counters. The capture itself has **not** been run in this environment.
+### Capture and diagnostics
+- `tools/capture.mjs` is a dev-only Playwright/Chromium capture runner. It defines six worlds × five quality tiers plus avatar close-up and grazing terrain views, with isolated seeded campaign data, fixed wall clock, viewport/DPR and settle interval.
+- Debug bookmarks `avatar` and `grazing` supplement the existing near/mid/far/orbit/aether bookmarks.
+- The frozen pre-upgrade reference remains `docs/BASELINE.md` at commit `5234c56eea34c81ef6adfff3ee2f0964dfb2070d`, summarized in [baseline.md](baseline.md).
+- The screenshot runner has **not been executed here**; it is not a CI screenshot job and does not generate fabricated visual evidence.
 
-### Phase 1 — post-processing foundation
-- Added assets/postfx.js: pinned Three.js 0.170.0 addon loader, HalfFloat render target, MSAA samples for high tiers, optional GTAO, high-threshold bloom, per-planet grade shader (lift/gamma/gain, split tint, vignette, film grain, dither and restrained edge chromatic aberration), and OutputPass last.
-- Quality policy: Performance renders directly; Balanced enables bloom + grade; Cinematic/4K/8K enable AO + MSAA where supported. WebGL1 may use SMAA as a fallback.
-- The pipeline catches addon, resize, update and render failures and switches to the previous direct-render path. The existing .world-grade / .film-grain selectors remain and become transparent only while the shader grade is active.
-- Added a user-facing “Reduce Flash & Bloom” preference without changing astrospace-campaign-v2; operating-system reduced-motion preference is also honored by the renderer settings.
-- Added an import map for the exact same Three.js 0.170.0 URL used by the game module, so post-processing addons resolve one Three.js instance.
+### Post-processing and photo mode
+- `assets/postfx.js` is an optional Three.js 0.170.0 composition stage. Performance keeps direct rendering; Balanced enables bloom + grade; Cinematic/4K/8K request GTAO and multisampled render targets where supported.
+- Six original procedural grade presets cross-fade by planet. The chain uses restrained high-threshold bloom, lift/gamma/gain, shadow/highlight tint, vignette, fine grain/dither and small edge chromatic shift. OutputPass is last.
+- Import map core and addon paths resolve to the same pinned Three.js 0.170.0 module.
+- Addon, shader/update, resize or render errors return to direct renderer output. `?off=post` forces that path.
+- Photo Mode optionally inserts BokehPass depth-of-field before OutputPass and removes/disposes it on exit. Unsupported browsers retain the HUD/photo toggle without the DOF stage.
+- “Reduce Flash & Bloom” lowers bloom and disables chromatic aberration; the renderer also respects system reduced-motion preference.
+
+### Atmosphere, water and vegetation
+- `assets/environment-effects.js` provides a deterministic day/night/twilight sample, instanced wind deformation, animated water shader and a quality-scaled ocean surface.
+- The playable scene uses day/night state to adjust sun direction/intensity, warm twilight tint, hemisphere/fill balance, atmospheric fog color, visible star opacity and glow.
+- Elyndra's existing river surface has animated wave displacement, Fresnel/depth tint and procedural foam accents. Nerith receives a broad, quality-scaled ocean patch with a restrained wave shader.
+- The main world decor grass pass and the biome detail foliage/grass instanced passes share a uniform-driven wind field. Biome wind hooks are attached once per material, updated without rebuilding instance matrices, and released during detail disposal/quality replacement.
+- This is procedural shader motion, not a full ocean simulation, volumetric weather system, or authored six-species ecosystem.
+
+### Cosmic event and player presentation
+- Vanthris' “Gravitic Inversion” can spawn a procedural black-hole effect: dark core, lens glow, accretion disk, layered rings and deterministic instanced orbital debris. It is quality-scaled and removed through the existing resource lifecycle when the event ends.
+- The camera boom is clamped against the streamed terrain with a reusable raycaster/vector/hit buffer; it does not raycast every decorative object.
+- A.R.I.A.-07 receives small antenna/head/body/drive-glow secondary motion while moving or flying. Movement speed, control mappings and campaign rules are unchanged.
 
 ## Validation evidence
 
-- GitHub Actions run [46127902623](https://github.com/whiteblackmc709-jpg/AstroSpace/actions/runs/46127902623) for commit 9066278047137830a5fee92cbd6f56982bcaef47: **success**.
-- The workflow includes JavaScript syntax checks, website/player HTML/CSS contracts, six-world Three.js runtime initialization, PBR and resource lifecycle checks, terrain LOD, campaign and flight contracts, post-FX contract tests, and C++ build/CTest/JSON validation.
-- New test tests/test_postfx.mjs checks five quality tiers, six world grades, HalfFloat/MSAA target setup, OutputPass order, direct-render fallback, import-map pinning and reduced-flash wiring.
-- The post-FX contract was first observed failing in CI on the missing module and subsequently on incorrect SMAA gating / malformed test assertions; these were corrected, and the full workflow passed on the commit linked above.
+- GitHub Actions run [46131105547](https://github.com/whiteblackmc709-jpg/AstroSpace/actions/runs/46131105547), commit `ce5f0029ee29bd6f2d480484bca5b6c0138cd5bb`: **success** after the biome wind controller integration.
+- That workflow includes JS syntax checks, HTML/CSS entry contracts, pinned Three.js 0.170.0 scene startup across six worlds, terrain LOD, resource lifecycle, campaign/flight contracts, PBR and environment shader contracts, post-FX/Photo Mode contracts, event VFX, camera collision, C++ build/CTest and JSON validation.
+- A later cache-key-only refresh for the wind-enabled biome detail module is being revalidated by the branch Actions runs; see the branch's latest workflow status before considering that exact HEAD release-ready.
+- Source/contract CI does not verify shader appearance on every physical GPU, does not supply before/after screenshots, and cannot establish a 60 FPS result.
 
-## Not yet verified / remaining phases
+## Not yet signed off
 
-- **No before/after screenshots were generated here.** The capture harness has been added but not executed in a real browser session.
-- **No GPU timings or new renderer.info counts are claimed.** The frozen baseline remains the only measured set referenced in baseline.md. A real device, GPU/driver identification and controlled warm-up/capture are still required.
-- Phase 2 atmospheric fog/mist/god rays and richer sky; Phase 3 stable/cascaded shadows and avatar rim/contact lighting; Phase 4 multi-layer terrain response; Phase 5 Nerith/Elyndra water; Phase 6 wind/rock/ruin art; Phase 7 hero/cloth/foot adaptation; Phase 8 pooled biome/event VFX; Phase 9 camera/photo-mode/memory/per-tier budgets remain **not implemented in this branch**.
-- Production art, scanned PBR sets, authored rigged hero and cinematic assets remain separate art work. This is browser WebGL and procedural shading, not ray tracing, Unreal Engine rendering or parity with a commercial title.
+- **No new before/after screenshots were captured in this environment.** Run `tools/capture.mjs` locally against a served `/play/` route, then inspect all worlds, quality tiers and hero/terrain framing.
+- **No new physical-GPU timings, renderer counters or 1% lows are claimed.** The frozen baseline remains the only numeric browser measurement referenced here. A named GPU/driver, CPU, OS, browser, power mode, warm-up and 60-second sample are still needed.
+- Height fog/mist/god rays, cascaded/stable shadow improvements, avatar rim/contact shadows, four-layer terrain wetness/shoreline/reflection polish, broader weather states, authored biome prop kits, hero contact/foot adaptation, pooled combat telegraphs and full target-tier budgets are not complete.
+- Production scanned PBR assets, hero topology/rig/animation, authored cinematic assets, volumetric cloud/water simulation and native Unreal/Nanite/Lumen/Niagara work remain separate production-art/engine milestones.
 
-## Safety of existing game data
+## Existing game data and integration boundaries
 
-The save key and format, campaign progression data, planet/region IDs, social/auth/Supabase modules, and avatar animation property names were not intentionally changed. The duplicate begin-button handler in initGame was removed; its existing single binding in bindUI remains. PR #14 and main were not merged or modified.
+The change set retains the campaign save key `astrospace-campaign-v2`, mission/task IDs, progression data, the six planet/24 region data, Aether Flight unlock rules, existing social/auth/Supabase adapters, input mappings, audio bus API, landing Planet Forge route and the separate `/play/` route. Planet Forge keeps its pre-existing renderer; the optional composer is wired only into the playable scene.
+
+The branch is based on the frozen Phase 1A/1C/2A-1 line. PR #14 and `main` were not merged or modified. The code is pushed to the feature branch; production deployment was not triggered.
