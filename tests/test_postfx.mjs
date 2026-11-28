@@ -51,6 +51,8 @@ class FakeTarget {
 class FakeComposer {
   constructor(renderer, target) { this.renderer = renderer; this.renderTarget1 = target; this.passes = []; this.renderCount = 0; }
   addPass(pass) { this.passes.push(pass); }
+  insertPass(pass, index) { this.passes.splice(index, 0, pass); }
+  removePass(pass) { this.passes = this.passes.filter(item => item !== pass); }
   setSize(width, height) { this.width = width; this.height = height; }
   setPixelRatio(ratio) { this.pixelRatio = ratio; }
   render() { this.renderCount++; }
@@ -70,6 +72,7 @@ class FakeSMAA extends FakePass {}
 class FakeGTAO extends FakePass {}
 class FakeShaderPass extends FakePass {}
 class FakeOutput extends FakePass {}
+class FakeBokeh extends FakePass {}
 const THREE = {
   Vector2: FakeVector2,
   WebGLRenderTarget: FakeTarget,
@@ -85,7 +88,8 @@ const addons = {
   ShaderPass: { ShaderPass: FakeShaderPass },
   OutputPass: { OutputPass: FakeOutput },
   GTAOPass: { GTAOPass: FakeGTAO },
-  SMAAPass: { SMAAPass: FakeSMAA }
+  SMAAPass: { SMAAPass: FakeSMAA },
+  BokehPass: { BokehPass: FakeBokeh }
 };
 
 let directRenders = 0;
@@ -129,6 +133,14 @@ pipeline.setQuality("8k");
 assert.equal(pipeline.getProfile().samples, 8);
 pipeline.setReducedFlash(true);
 assert.equal(pipeline.getReducedFlash(), true);
+assert.equal(pipeline.setPhotoMode(true, 24), true);
+const bokeh = pipeline.composer.passes.find(pass => pass instanceof FakeBokeh);
+assert.ok(bokeh, "Photo Mode must add an optional BokehPass");
+assert.ok(pipeline.composer.passes.indexOf(bokeh) < pipeline.composer.passes.indexOf(pipeline.composer.passes.at(-1)),
+  "Depth of field must run before OutputPass");
+assert.equal(bokeh.args[2].focus, 24, "Photo Mode must use the requested focus distance");
+assert.equal(pipeline.setPhotoMode(false), false);
+assert.ok(bokeh.disposed, "Turning Photo Mode off must dispose its pass");
 pipeline.dispose();
 
 const playSource = readFileSync(new URL("../play/play.js", import.meta.url), "utf8");
