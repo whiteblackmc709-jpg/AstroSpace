@@ -1266,7 +1266,7 @@ function moveRobot(dt){
  if(mag>.08)avatar.group.rotation.y=Math.atan2(mx,mz);avatar.group.rotation.z=lerp(avatar.group.rotation.z,-strafe*.085,Math.min(1,dt*5));
  const phase=elapsed*(running?10.5:7.2),walk=mag*(running?1.7:1);
  avatar.leftLeg.rotation.x=Math.sin(phase)*.56*walk;avatar.rightLeg.rotation.x=-Math.sin(phase)*.56*walk;
- avatar.leftArm.rotation.x=-Math.sin(phase)*.42*walk;avatar.rightArm.rotation.x=Math.sin(phase)*.42*walk;avatar.head.rotation.y=Math.sin(elapsed*.8)*.045;if(flightMode){avatar.leftArm.rotation.x=lerp(avatar.leftArm.rotation.x,-.48,dt*4);avatar.rightArm.rotation.x=lerp(avatar.rightArm.rotation.x,-.48,dt*4);avatar.leftLeg.rotation.x=lerp(avatar.leftLeg.rotation.x,.28,dt*4);avatar.rightLeg.rotation.x=lerp(avatar.rightLeg.rotation.x,.28,dt*4);}else{avatar.leftArm.rotation.x=lerp(avatar.leftArm.rotation.x,0,dt*2);avatar.rightArm.rotation.x=lerp(avatar.rightArm.rotation.x,0,dt*2);}
+ avatar.leftArm.rotation.x=-Math.sin(phase)*.42*walk;avatar.rightArm.rotation.x=Math.sin(phase)*.42*walk;avatar.head.rotation.y=Math.sin(elapsed*.8)*.045;avatar.group.rotation.x=lerp(avatar.group.rotation.x,flightMode?-.04:-forward*.028*mag,Math.min(1,dt*4.2));avatar.head.rotation.x=lerp(avatar.head.rotation.x,flightMode?-.045:mag>.08?-forward*.018:0,Math.min(1,dt*3.5));avatar.antenna.rotation.z=Math.sin(elapsed*(flightMode?4.4:2.2)+phase*.14)*(flightMode?.068:mag>.08?.046:.022);avatar.packGlow.material.emissiveIntensity=lerp(avatar.packGlow.material.emissiveIntensity,flightMode?1.2:mag>.08?.58:.34,Math.min(1,dt*3.6));if(flightMode){avatar.leftArm.rotation.x=lerp(avatar.leftArm.rotation.x,-.48,dt*4);avatar.rightArm.rotation.x=lerp(avatar.rightArm.rotation.x,-.48,dt*4);avatar.leftLeg.rotation.x=lerp(avatar.leftLeg.rotation.x,.28,dt*4);avatar.rightLeg.rotation.x=lerp(avatar.rightLeg.rotation.x,.28,dt*4);}else{avatar.leftArm.rotation.x=lerp(avatar.leftArm.rotation.x,0,dt*2);avatar.rightArm.rotation.x=lerp(avatar.rightArm.rotation.x,0,dt*2);}
  if(flightMode){avatar.thrusterLeft.visible=true;avatar.thrusterRight.visible=true;const pulse=.86+Math.sin(elapsed*18)*.14;avatar.thrusterLeft.scale.y=pulse;avatar.thrusterRight.scale.y=.9+Math.sin(elapsed*18+1.1)*.16;}
  else{avatar.thrusterLeft.visible=false;avatar.thrusterRight.visible=false;}
 }
@@ -1274,7 +1274,7 @@ function animateExosuitFlight(dt){
  const blend=Math.min(1,dt*4.2),pulse=.9+Math.sin(elapsed*19)*.13;
  avatar.leftArm.rotation.x=lerp(avatar.leftArm.rotation.x,-.48,blend);avatar.rightArm.rotation.x=lerp(avatar.rightArm.rotation.x,-.48,blend);
  avatar.leftLeg.rotation.x=lerp(avatar.leftLeg.rotation.x,.28,blend);avatar.rightLeg.rotation.x=lerp(avatar.rightLeg.rotation.x,.28,blend);
- avatar.head.rotation.x=lerp(avatar.head.rotation.x,-.035,blend);avatar.thrusterLeft.visible=true;avatar.thrusterRight.visible=true;
+ avatar.head.rotation.x=lerp(avatar.head.rotation.x,-.035,blend);avatar.antenna.rotation.z=Math.sin(elapsed*4.6)*.072;avatar.thrusterLeft.visible=true;avatar.thrusterRight.visible=true;
  avatar.thrusterLeft.scale.y=pulse;avatar.thrusterRight.scale.y=.88+Math.sin(elapsed*19+1.15)*.15;
  avatar.packGlow.material.emissiveIntensity=1.2+Math.sin(elapsed*9)*.22;
 }
