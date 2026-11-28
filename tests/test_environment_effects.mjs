@@ -52,7 +52,7 @@ assert.ok(windMaterial.customProgramCacheKey().includes("astrospace-wind"));
 const windShader = makeShader();
 windMaterial.onBeforeCompile(windShader);
 assert.ok(windShader.vertexShader.includes("uAstrospaceWindTime"));
-assert.ok(windShader.vertexShader.includes("transformed.y"));
+assert.ok(windShader.vertexShader.includes("transformed.x"));
 assert.ok(windShader.uniforms.uAstrospaceWindTime);
 wind.update(12.5);
 assert.equal(wind.uniforms.uTime.value, 12.5);
