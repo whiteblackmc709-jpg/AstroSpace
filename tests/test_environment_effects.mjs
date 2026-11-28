@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import {
   sampleAtmosphereCycle,
   attachInstancedWind,
-  attachWaterSurface
+  attachWaterSurface,
+  createOceanSurface
 } from "../assets/environment-effects.js";
 
 const noon = sampleAtmosphereCycle(0);
@@ -82,3 +83,59 @@ assert.equal(water.uniforms.uAmplitude.value, 0);
 water.dispose();
 wind.dispose();
 console.log("Environment effects contract: PASS — deterministic day/night, instanced wind deformation, animated shallow water and bounded controls.");
+
+class FakePlaneGeometry {
+  constructor(width, height, widthSegments, heightSegments) {
+    Object.assign(this, { width, height, widthSegments, heightSegments, rotated: 0 });
+  }
+  rotateX(angle) { this.rotated += angle; return this; }
+  computeVertexNormals() { this.normalsComputed = true; }
+  dispose() { this.disposed = true; }
+}
+class FakePhysicalMaterial {
+  constructor(options) {
+    Object.assign(this, options);
+    this.onBeforeCompile = null;
+    this.customProgramCacheKey = () => "physical";
+    this.needsUpdate = false;
+  }
+  dispose() { this.disposed = true; }
+}
+class FakeMesh {
+  constructor(geometry, material) {
+    this.geometry = geometry;
+    this.material = material;
+    this.position = { x:0,y:0,z:0,set(x,y,z){this.x=x;this.y=y;this.z=z;} };
+    this.userData = {};
+    this.isMesh = true;
+  }
+}
+const oceanThree = {
+  PlaneGeometry: FakePlaneGeometry,
+  MeshPhysicalMaterial: FakePhysicalMaterial,
+  Mesh: FakeMesh
+};
+const ocean = createOceanSurface(oceanThree, {
+  id: "vespera", accent: "#4af0d7",
+  palette: ["#092b40", "#0b6977", "#35b8a2", "#a5e5d3"]
+}, { quality: "cinematic", size: 1800, seaLevel: -8, position: { x: 120, z: -60 } });
+assert.equal(ocean.name, "ASTROSPACE_OCEAN_SURFACE");
+assert.equal(ocean.userData.effectType, "ocean-water");
+assert.equal(ocean.userData.renderGroup, "river");
+assert.equal(ocean.position.y, -8);
+assert.equal(ocean.position.x, 120);
+assert.equal(ocean.geometry.width, 1800);
+assert.equal(ocean.geometry.widthSegments, 64);
+assert.equal(ocean.geometry.rotated, -Math.PI / 2);
+assert.equal(ocean.receiveShadow, true);
+assert.ok(ocean.userData.shaderUniforms.uTime);
+assert.ok(ocean.userData.shaderUniforms.uAmplitude.value > 0);
+const oceanShader = makeShader();
+ocean.material.onBeforeCompile(oceanShader);
+assert.ok(oceanShader.vertexShader.includes("uAstrospaceWaterTime"));
+ocean.userData.update(14.5);
+assert.equal(ocean.userData.shaderUniforms.uTime.value, 14.5);
+ocean.userData.disposeEffect();
+ocean.geometry.dispose();
+ocean.material.dispose();
+assert.equal(ocean.geometry.disposed, true);
