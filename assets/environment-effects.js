@@ -184,3 +184,140 @@ export function attachWaterSurface(material, options = {}) {
     }
   };
 }
+
+
+/**
+ * A lightweight, procedural black-hole anomaly used by Vanthris' Gravitic
+ * Inversion event. Geometry and instance transforms are allocated once; the
+ * animation updates a single InstancedMesh rather than creating per-frame VFX.
+ */
+export function createBlackHoleEventVfx(THREE, options = {}) {
+  if (!THREE?.Group || !THREE?.InstancedMesh || !THREE?.Object3D) {
+    throw new TypeError("Three.js Group, InstancedMesh and Object3D are required.");
+  }
+  const quality = String(options.quality || "balanced");
+  const debrisCount = ({
+    performance: 32, balanced: 48, cinematic: 72, "4k": 88, "8k": 104
+  })[quality] || 48;
+  const seed = Number.isInteger(options.seed) ? options.seed : 1;
+  const accent = options.accent || "#b99cff";
+  const secondary = options.secondary || "#67dce7";
+  const random = index => {
+    const value = Math.sin((index + seed * 0.017) * 127.1 + seed * 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+
+  const group = new THREE.Group();
+  group.name = "ASTROSPACE_BLACK_HOLE_EVENT";
+  group.userData.effectType = "black-hole";
+  group.userData.renderGroup = "other";
+
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(12, 48, 32),
+    new THREE.MeshBasicMaterial({ color: "#01020a" })
+  );
+  core.name = "BLACK_HOLE_SINGULARITY";
+  group.add(core);
+
+  const lensGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(13.8, 40, 28),
+    new THREE.MeshBasicMaterial({
+      color: accent, transparent: true, opacity: 0.075,
+      side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false
+    })
+  );
+  lensGlow.name = "BLACK_HOLE_LENS_GLOW";
+  group.add(lensGlow);
+
+  const ringSpecs = [
+    { radius: 17.2, tube: 0.78, opacity: 0.76, tilt: 0.54, speed: 0.16, color: accent },
+    { radius: 23.5, tube: 0.42, opacity: 0.45, tilt: -0.31, speed: -0.11, color: secondary },
+    { radius: 31.5, tube: 0.22, opacity: 0.27, tilt: 0.18, speed: 0.075, color: accent }
+  ];
+  const rings = ringSpecs.map((spec, index) => {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(spec.radius, spec.tube, 10, 112),
+      new THREE.MeshBasicMaterial({
+        color: spec.color, transparent: true, opacity: spec.opacity,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      })
+    );
+    ring.name = "BLACK_HOLE_LENS_RING_" + index;
+    ring.rotation.set(spec.tilt, index * 0.24, index * -0.16);
+    ring.position.y = index === 1 ? 1.2 : index === 2 ? -1.1 : 0;
+    group.add(ring);
+    return { mesh: ring, speed: spec.speed };
+  });
+
+  const accretion = new THREE.Mesh(
+    new THREE.RingGeometry(12.6, 34, 160, 3),
+    new THREE.MeshBasicMaterial({
+      color: accent, transparent: true, opacity: 0.12,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    })
+  );
+  accretion.name = "BLACK_HOLE_ACCRETION_DISK";
+  accretion.rotation.x = -Math.PI / 2;
+  accretion.position.y = -2.8;
+  group.add(accretion);
+
+  const debris = new THREE.InstancedMesh(
+    new THREE.OctahedronGeometry(0.52, 0),
+    new THREE.MeshStandardMaterial({
+      color: "#d3c5ff", emissive: accent, emissiveIntensity: 0.9,
+      roughness: 0.36, metalness: 0.34
+    }),
+    debrisCount
+  );
+  debris.name = "BLACK_HOLE_ORBITAL_DEBRIS";
+  debris.userData.renderGroup = "other";
+  const dummy = new THREE.Object3D();
+  const particles = [];
+  for (let index = 0; index < debrisCount; index++) {
+    const angle = random(index + 3) * TAU;
+    particles.push({
+      angle,
+      radius: 19 + random(index + 11) * 17,
+      height: (random(index + 23) - 0.5) * 11,
+      speed: 0.18 + random(index + 37) * 0.48,
+      size: 0.4 + random(index + 47) * 1.15,
+      tilt: (random(index + 61) - 0.5) * 0.9
+    });
+  }
+  group.add(debris);
+
+  if (options.position) {
+    group.position.set(
+      Number(options.position.x) || 0,
+      Number(options.position.y) || 0,
+      Number(options.position.z) || 0
+    );
+  }
+
+  group.userData.update = (timeSeconds = 0, deltaSeconds = 0) => {
+    if (!Number.isFinite(timeSeconds)) return;
+    const time = Math.max(0, timeSeconds);
+    core.rotation.y = time * 0.13;
+    lensGlow.scale.setScalar(1 + Math.sin(time * 1.6) * 0.018);
+    accretion.rotation.z = time * 0.035;
+    for (const ring of rings) ring.mesh.rotation.y += deltaSeconds * ring.speed;
+    for (let index = 0; index < particles.length; index++) {
+      const particle = particles[index];
+      const angle = particle.angle + time * particle.speed;
+      const radius = particle.radius + Math.sin(time * 0.9 + particle.angle) * 0.65;
+      dummy.position.set(
+        Math.cos(angle) * radius,
+        particle.height + Math.sin(angle * 2.0 + time * 0.55) * 1.8,
+        Math.sin(angle) * radius
+      );
+      dummy.rotation.set(angle * 0.7, time * 0.8 + particle.angle, particle.tilt);
+      dummy.scale.setScalar(particle.size);
+      dummy.updateMatrix();
+      debris.setMatrixAt(index, dummy.matrix);
+    }
+    debris.instanceMatrix.needsUpdate = true;
+  };
+
+  group.userData.update(0, 0);
+  return group;
+}
