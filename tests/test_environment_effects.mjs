@@ -74,6 +74,8 @@ const waterShader = makeShader();
 waterMaterial.onBeforeCompile(waterShader);
 assert.ok(waterShader.vertexShader.includes("uAstrospaceWaterTime"));
 assert.ok(waterShader.vertexShader.includes("transformed.y"));
+assert.ok(waterShader.vertexShader.includes("vAstrospaceWaterPosition = transformed"), "Water shader must derive foam coordinates from geometry position, without requiring a UV map.");
+assert.ok(!waterShader.vertexShader.includes("vAstrospaceWaterUv"), "A water material without texture maps must not depend on the conditional UV shader path.");
 assert.ok(waterShader.fragmentShader.includes("uAstrospaceWaterDeep"));
 assert.ok(waterShader.fragmentShader.includes("uAstrospaceWaterFoam"));
 water.update(8.25);
