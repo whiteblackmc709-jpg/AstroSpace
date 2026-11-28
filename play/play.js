@@ -14,6 +14,7 @@ import { createPlanetPbrMaps, createPlanetPbrMaterial, createCinematicEnvironmen
 import { createPlanetaryDetail } from "../assets/planetary-detail.js?v=orient-cylinder-three-scope-r1";
 import { createPostProcessingPipeline } from "../assets/postfx.js?v=cinematic-postfx-r1";
 import { sampleAtmosphereCycle, attachInstancedWind, attachWaterSurface, createBlackHoleEventVfx, createOceanSurface } from "../assets/environment-effects.js?v=environment-effects-r1";
+import { resolveCameraClip } from "../assets/camera-collision.js?v=camera-collision-r1";
 import { createPlayDebugOverlay, createSeededRandom, parsePlayDebugOptions, PLAY_DEBUG_BOOKMARKS, collectTriangleBreakdown } from "./debug-harness.js?v=phase-2a2-profiling-r1";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 const SAVE_KEY="astrospace-campaign-v2";
@@ -31,6 +32,7 @@ const freshSave=()=>({regionCursor:0,taskProgress:{},completedRegions:[],complet
 function loadSave(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return freshSave();const p=JSON.parse(raw),b=freshSave();return {...b,...p,taskProgress:p.taskProgress&&typeof p.taskProgress==="object"?p.taskProgress:{},completedRegions:Array.isArray(p.completedRegions)?p.completedRegions:[],completedPlanets:Array.isArray(p.completedPlanets)?p.completedPlanets:[],bonusFound:Array.isArray(p.bonusFound)?p.bonusFound:[],unlockedWorlds:Array.isArray(p.unlockedWorlds)?p.unlockedWorlds:["kharon"],regionCursor:clamp(Number(p.regionCursor)||0,0,REGIONS.length-1),character:{...DEFAULT_CHARACTER,...(p.character&&typeof p.character==="object"?p.character:{})}};}catch{return freshSave();}}
 const save=loadSave();
 let THREE,scene,camera,cameraDesiredPosition=null,travelSpaceColor=null,renderer,clock,avatar,worldRoot,terrain,biomeDetail=null,skyShell=null,skyDomeMaterial=null,skyStarMaterial=null,skySunMaterial=null,atmosphereFogDay=null,atmosphereFogNight=null,lastAtmosphereSync=-1,sunLight=null,fillLight=null,frontFillLight=null,worldGlow=null,transitRoot=null,travelSequence=null,relays=[],missionEntities=[],secretEntities=[],activeEventEntities=[],activeEventVfx=null,worldShaders=[],debugOverlay=null,postFx=null,currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]),currentWorld=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];
+let cameraCollisionRaycaster=null,cameraCollisionOrigin=null,cameraCollisionDirection=null,cameraCollisionHits=[];
 const INITIAL_QUALITY=(()=>{try{return normalizeLegacyQuality(JSON.parse(localStorage.getItem("astrospace-settings-v2")||"{}").quality);}catch{return "balanced";}})();
 const INITIAL_REDUCED_FLASH=(()=>{try{return localStorage.getItem("astrospace-visual-accessibility-v1")==="true";}catch{return false;}})();
 let accountSession=null,accountConfigured=false,cloudSaveTimer=null,stepAccumulator=0,eventNextAt=55,eventUntil=0,activeEvent="",audioStarted=false,uiSystems=null,environmentTarget=null,settings={quality:INITIAL_QUALITY,qualityProfile:resolveQualityProfile(INITIAL_QUALITY).id,fov:58,sensitivity:1,invert:false,reducedMotion:false,reducedFlash:INITIAL_REDUCED_FLASH,music:.24,ambience:.22,sfx:.55,subtitles:true,hud:true};
@@ -168,7 +170,7 @@ function startCompatibilityScene(error,stage){
 
 async function initGame(){
  scene=new THREE.Scene();scene.background=new THREE.Color(currentWorld.sky);scene.fog=new THREE.Fog(currentWorld.fog,220,3700);
- camera=new THREE.PerspectiveCamera(settings.fov,1,.1,8500);cameraDesiredPosition=new THREE.Vector3();travelSpaceColor=new THREE.Color("#020711");
+ camera=new THREE.PerspectiveCamera(settings.fov,1,.1,8500);cameraDesiredPosition=new THREE.Vector3();cameraCollisionRaycaster=new THREE.Raycaster();cameraCollisionOrigin=new THREE.Vector3();cameraCollisionDirection=new THREE.Vector3();cameraCollisionHits.length=0;travelSpaceColor=new THREE.Color("#020711");
  renderer=createAdaptiveRenderer($("game-canvas"));
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
  try{environmentTarget=createCinematicEnvironment(THREE,renderer);if(environmentTarget)scene.environment=environmentTarget.texture;}
@@ -1279,6 +1281,7 @@ function animateExosuitFlight(dt){
 function updateCamera(dt){
  const d=travelSequence?cameraDistance:flightMode?23:cameraDistance;
  cameraDesiredPosition.set(avatar.group.position.x-Math.sin(yaw)*d,avatar.group.position.y+8.2+pitch*7,avatar.group.position.z-Math.cos(yaw)*d);
+ if(terrain&&cameraCollisionRaycaster&&frame%2===0){cameraCollisionOrigin.copy(avatar.group.position);cameraCollisionOrigin.y+=1.75;resolveCameraClip(cameraCollisionRaycaster,terrain,cameraCollisionOrigin,cameraDesiredPosition,cameraDesiredPosition,cameraCollisionDirection,cameraCollisionHits,.42,.72);}
  camera.position.lerp(cameraDesiredPosition,settings.reducedMotion?1:1-Math.pow(.001,dt));
  camera.lookAt(avatar.group.position.x,avatar.group.position.y+1.75,avatar.group.position.z);
 }
