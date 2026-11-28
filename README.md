@@ -19,7 +19,11 @@ There are also timed planetary events with collectible anomaly shards, a scan pu
 
 Visual work in this browser milestone now synthesises biome-specific PBR albedo, normal, roughness and height maps at 1K/2K, with a 4K cinematic tier when reported device memory and GPU texture limits allow it. The landing planet viewer uses equirectangular surface maps and PMREM environment lighting; /play uses streamed 3×3 terrain chunks with the same PBR material pipeline, planet-specific lighting/fog, and custom regional landmarks. The maps are original procedural browser assets, not scanned or hand-authored production PBR source art; this is not ray tracing or final Unreal Engine rendering.
 
-The audio layer generates planet-specific ambient synth beds and sound effects using Web Audio after the player starts audio. Settings cover render profile, FOV, look sensitivity, invert, reduced motion, HUD visibility and audio mix.
+The /play scene also has an optional, quality-gated post-processing stage: direct rendering on Performance, bloom + per-planet shader grade on Balanced, and GTAO + multisampled render targets on Cinematic/4K/8K where the browser supports them. The grade uses restrained highlight bloom, split-tone presets, vignette, dither and film grain; addon or render failures fall back to direct rendering. The six world presets and the “Reduce Flash & Bloom” accessibility toggle are procedural. This stage has passed source/contract CI, but it has not yet received a new six-world screenshot pass or a named-GPU performance measurement.
+
+The playable scene also adds procedural day/night/twilight lighting, a shader-driven Elyndra river and quality-scaled Nerith ocean surface, shared wind deformation for instanced biome foliage and grass, a deterministic instanced black-hole event on Vanthris, terrain-only camera collision, and subtle A.R.I.A.-07 secondary motion. Photo Mode can optionally add a Bokeh depth-of-field pass. These effects are code/contract tested; their final look and GPU budget still require real-browser screenshot review.
+
+The audio layer generates planet-specific ambient synth beds and sound effects using Web Audio after the player starts audio. Settings cover render profile, FOV, look sensitivity, invert, reduced motion, reduced flash/bloom, HUD visibility and audio mix.
 
 Account, cross-device cloud save, profiles, friend requests, direct messages and realtime global/planet/region chat are implemented as a Supabase client adapter with an RLS migration. They remain offline until an AstroSpace-specific Supabase project is configured and the two public environment variables are added to Vercel. Local campaign saves work without those services.
 
@@ -66,4 +70,4 @@ The site is static and served by Vercel. Three.js is loaded as a pinned browser 
 
 ## Art status
 
-The browser prototype creates procedural materials at runtime. The supplied image bundle contained text concept labels, not production image or 3D assets. Production PBR texture sets, models, rigs, animation, cinematics, audio and Unreal Niagara effects remain separate art-production work.
+The browser prototype creates procedural materials and post-processing grades at runtime. The supplied image bundle contained text concept labels, not production image or 3D assets. Production PBR texture sets, models, rigs, animation, cinematics, audio and Unreal Niagara effects remain separate art-production work.

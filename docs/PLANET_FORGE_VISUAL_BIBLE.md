@@ -40,3 +40,8 @@ A frozen ocean world beneath a shifting glacier shell. Sapphire crevasses cut th
 ## Honest production boundary
 
 This is a procedural WebGL planet showcase for the website, not a final Unreal Engine asset pack. The current renderer synthesizes surfaces at runtime; it does not yet ship authored 8K albedo/normal/roughness/displacement texture sets, volumetric cloud simulation, planetary landing terrain or high-poly sculpted production meshes. Those are separate asset-pipeline and engine-integration milestones.
+
+
+## Playable-scene post-processing boundary
+
+The /play/ browser renderer now owns an optional cinematic post-processing chain with per-planet grade presets. The public Planet Forge homepage retains its existing procedural planet-viewer pipeline and is not routed through the /play/ composer. Keep these pipelines intentionally separate until a shared renderer abstraction is designed and verified; do not silently add the gameplay composer to the landing-page viewer.

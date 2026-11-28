@@ -21,6 +21,10 @@ jobs:
           node --check assets/pbr-surfaces.js
           node --check assets/planetary-detail.js
           node --check assets/three-resource-lifecycle.js
+          node --check assets/postfx.js
+          node --check assets/environment-effects.js
+          node --check assets/camera-collision.js
+          node --check tools/capture.mjs
           node --check play/debug-harness.js
           node --check play/quality-profile.js
           node --check play/terrain-sampling.js
@@ -53,6 +57,7 @@ jobs:
           THREE_ROOT="$RUNNER_TEMP/astrospace-three-runtime"
           npm install --prefix "$THREE_ROOT" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund three@0.170.0
           ASTROSPACE_THREE_ROOT="$THREE_ROOT" node tests/test_planetary_three_runtime.mjs
+          ASTROSPACE_THREE_ROOT="$THREE_ROOT" node tests/test_event_vfx.mjs
           ASTROSPACE_THREE_ROOT="$THREE_ROOT" node tests/test_resource_lifecycle.mjs
           ASTROSPACE_THREE_ROOT="$THREE_ROOT" node tests/test_terrain_lod.mjs
       - name: Run browser gameplay contracts
@@ -60,6 +65,9 @@ jobs:
           node tests/test_campaign.mjs
           node tests/test_interplanetary_travel.mjs
           node tests/test_pbr_surface.mjs
+          node tests/test_environment_effects.mjs
+          node tests/test_camera_collision.mjs
+          node tests/test_postfx.mjs
           node tests/test_webgl_boot.mjs
           node tests/test_debug_harness.mjs
           node tests/test_quality_profile.mjs

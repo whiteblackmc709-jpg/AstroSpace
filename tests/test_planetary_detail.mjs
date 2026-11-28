@@ -36,6 +36,10 @@ for (let i=0;i<budgets.length;i++) {
 assert.match(source, /setFromUnitVectors\(new THREE\.Vector3\(0,1,0\),new THREE\.Vector3\(/,
   "Branch and coral segments must align from the up axis using Vector3 directions.");
 assert.match(source, /userData\.setQuality=/, "The active biome detail pass must rebuild on quality changes.");
+assert.match(readFileSync(new URL("../play/play.js", import.meta.url), "utf8"), /planetary-detail\.js\?v=shared-biome-wind-r1/, "The playable scene must load the wind-enabled biome detail module.");
+assert.match(source,/attachInstancedWind/, "Biome leaves and ground cover must share the deterministic wind field.");
+assert.match(source,/for\(let i=0;i<windEffects\.length;i\+\+\)windEffects\[i\]\.update\(time\)/, "Wind uniforms must update without rebuilding instance matrices or allocating per-frame callbacks.");
+assert.match(source,/for\(let i=0;i<windEffects\.length;i\+\+\)windEffects\[i\]\.dispose\(\)/, "Wind material hooks must be released during biome disposal.");
 for (const feature of ["canopyTrees","reefColonies","basaltColumns","gravityShards","skyIslands","iceSpire"]) {
   assert.ok(source.includes(feature), "Missing biome-specific system: " + feature);
 }

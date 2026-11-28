@@ -3,6 +3,8 @@ const BOOKMARKS = Object.freeze({
  mid: Object.freeze({ yaw: -0.34, pitch: 0.17, distance: 18.0, flight: false, altitude: 0 }),
  far: Object.freeze({ yaw: -0.42, pitch: 0.22, distance: 31.0, flight: false, altitude: 0 }),
  orbit: Object.freeze({ yaw: 0.34, pitch: 0.64, distance: 66.0, flight: false, altitude: 0 }),
+ avatar: Object.freeze({ yaw: -0.24, pitch: 0.12, distance: 8.6, flight: false, altitude: 0 }),
+ grazing: Object.freeze({ yaw: -0.18, pitch: 0.045, distance: 31.0, flight: false, altitude: 0 }),
  aether: Object.freeze({ yaw: -0.31, pitch: 0.28, distance: 26.0, flight: true, altitude: 145 })
 });
 
