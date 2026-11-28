@@ -13,7 +13,7 @@ import { mountSocialUI } from "./social-ui.js?v=phase-1c-quality-profile-r1";
 import { createPlanetPbrMaps, createPlanetPbrMaterial, createCinematicEnvironment } from "../assets/pbr-surfaces.js?v=toolbar-boot-fix-r1";
 import { createPlanetaryDetail } from "../assets/planetary-detail.js?v=orient-cylinder-three-scope-r1";
 import { createPostProcessingPipeline } from "../assets/postfx.js?v=cinematic-postfx-r1";
-import { sampleAtmosphereCycle, attachInstancedWind, attachWaterSurface, createBlackHoleEventVfx } from "../assets/environment-effects.js?v=environment-effects-r1";
+import { sampleAtmosphereCycle, attachInstancedWind, attachWaterSurface, createBlackHoleEventVfx, createOceanSurface } from "../assets/environment-effects.js?v=environment-effects-r1";
 import { createPlayDebugOverlay, createSeededRandom, parsePlayDebugOptions, PLAY_DEBUG_BOOKMARKS, collectTriangleBreakdown } from "./debug-harness.js?v=phase-2a2-profiling-r1";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 const SAVE_KEY="astrospace-campaign-v2";
@@ -773,6 +773,8 @@ function createWorldDecor(w,originX=0,originZ=0){
   }
   features.castShadow=true;features.receiveShadow=true;features.userData.renderGroup="rocks";group.add(features);
   if(w.terrain===1){
+   const ocean=createOceanSurface(THREE,w,{quality:settings.quality,size:2800,seaLevel:-8,position:{x:0,z:0}});
+   worldShaders.push(ocean.userData.shaderUniforms);group.add(ocean);
    const reefCount=82,reefLights=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:"#a5fff0",emissive:"#42e7ce",emissiveIntensity:1.4,roughness:.2}),reefCount);
    for(let i=0;i<reefCount;i++){const a=deterministic(i+9,w.seed)*Math.PI*2,r=18+deterministic(i+11,w.seed)*112,x=Math.cos(a)*r,z=Math.sin(a)*r,h=terrainHeight(x+originX,z+originZ,w);dummy.position.set(x,h+.24,z);dummy.scale.setScalar(.45+deterministic(i+81,w.seed)*.55);dummy.updateMatrix();reefLights.setMatrixAt(i,dummy.matrix);}
    group.add(reefLights);
