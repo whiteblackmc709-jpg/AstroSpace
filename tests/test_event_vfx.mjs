@@ -19,6 +19,8 @@ assert.equal(effect.userData.effectType, "black-hole");
 assert.equal(typeof effect.userData.update, "function");
 assert.ok(effect.children.length >= 5, "The lens needs a core, accretion layers, rings and orbital debris");
 const debris = effect.children.find(child => child.isInstancedMesh);
+const rings = effect.children.filter(child => child.name.startsWith("BLACK_HOLE_LENS_RING_"));
+assert.equal(rings.length, 3, "The lens stack needs three independent orbital bands.");
 assert.ok(debris, "Orbital fragments must be instanced, not one draw call per shard");
 assert.ok(debris.count >= 32, "Cinematic profile should show a readable debris orbit");
 
@@ -29,7 +31,9 @@ assert.ok(debris.instanceMatrix.version > versionBefore, "Instance buffer must b
 assert.notDeepEqual(debris.instanceMatrix.array, matrixBefore,
   "The vortex debris must move without recreating the instanced mesh");
 const firstSnapshot = debris.instanceMatrix.array.slice();
+const ringSnapshot = rings.map(ring => ring.rotation.y);
 effect.userData.update(2.5, 1 / 60);
+assert.deepEqual(rings.map(ring => ring.rotation.y), ringSnapshot, "The same elapsed time must produce the same ring pose.");
 assert.deepEqual(debris.instanceMatrix.array, firstSnapshot,
   "The same simulation time must produce the same vortex pose");
 
