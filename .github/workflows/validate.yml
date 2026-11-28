@@ -62,6 +62,7 @@ jobs:
           node tests/test_campaign.mjs
           node tests/test_interplanetary_travel.mjs
           node tests/test_pbr_surface.mjs
+          node tests/test_environment_effects.mjs
           node tests/test_postfx.mjs
           node tests/test_webgl_boot.mjs
           node tests/test_debug_harness.mjs
