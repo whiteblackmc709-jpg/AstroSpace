@@ -18,10 +18,12 @@ export function sampleAtmosphereCycle(elapsedSeconds = 0, durationSeconds = 1200
   const sunElevation = 0.12 + 0.64 * Math.sin(phase);
   const horizontal = Math.cos(sunElevation);
   const daylight = smoothstep(-0.2, 0.35, sunElevation);
+  const twilight = Math.exp(-Math.pow((sunElevation - 0.08) / 0.24, 2));
   return {
     phase,
     sunElevation,
     daylight,
+    twilight,
     night: 1 - daylight,
     sunDirection: [
       Math.cos(phase) * horizontal,
