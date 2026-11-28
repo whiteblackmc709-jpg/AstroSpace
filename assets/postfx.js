@@ -212,6 +212,7 @@ function fallbackController(renderer, warning = null) {
     setPlanet(id) { currentPlanet = PLANET_GRADE_PRESETS[id] ? id : "kharon"; },
     setReducedFlash(value) { reducedFlash = !!value; },
     setPhotoMode() { return false; },
+    supportsPhotoMode() { return false; },
     getPhotoMode() { return false; },
     setSize() {},
     update() {},
@@ -418,6 +419,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
         });
         const outputIndex = composer?.passes?.indexOf(outputPass) ?? -1;
         if (outputIndex >= 0 && composer?.insertPass) composer.insertPass(bokehPass, outputIndex);
+        else if (outputIndex >= 0 && Array.isArray(composer?.passes)) composer.passes.splice(outputIndex, 0, bokehPass);
         else {
           bokehPass.dispose?.();
           bokehPass = null;
@@ -434,6 +436,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
       }
     },
     getPhotoMode: () => photoMode,
+    supportsPhotoMode: () => typeof BokehPass === "function" && !!composer?.passes,
     setSize(nextWidth, nextHeight, nextPixelRatio = pixelRatio) {
       const w = Math.max(1, Math.floor(nextWidth || width));
       const h = Math.max(1, Math.floor(nextHeight || height));
