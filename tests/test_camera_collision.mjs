@@ -37,9 +37,9 @@ assert.ok(Math.abs(raycaster.far-Math.hypot(3,10))<1e-9);
 terrain.blocked=false;
 const unclipped=resolveCameraClip(raycaster,terrain,origin,desired,out,direction,hits,0.5,0.75);
 assert.equal(unclipped,false);
-assert.deepEqual(out,{x:0,y:5,z:10},"An empty ray must preserve the requested camera position.");
+assert.deepEqual([out.x,out.y,out.z],[0,5,10],"An empty ray must preserve the requested camera position.");
 
 const invalid=resolveCameraClip(null,terrain,origin,desired,out,direction,hits);
 assert.equal(invalid,false);
-assert.deepEqual(out,{x:0,y:5,z:10});
+assert.deepEqual([out.x,out.y,out.z],[0,5,10]);
 console.log("Camera collision contract: PASS — terrain ray clamp, clearance, stable no-hit path and reused scratch/intersection buffers.");
