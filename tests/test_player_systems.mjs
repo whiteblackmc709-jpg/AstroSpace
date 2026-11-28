@@ -24,6 +24,8 @@ assert.ok(game.includes("createOceanSurface(THREE,w"), "Nerith must render a sca
 assert.ok(game.includes("worldShaders.push(ocean.userData.shaderUniforms)"), "Ocean animation uniforms must be driven by the existing frame loop.");
 assert.ok(game.includes("new THREE.Raycaster()"), "The camera collision raycaster must be allocated once during boot.");
 assert.ok(game.includes("resolveCameraClip(cameraCollisionRaycaster,terrain,cameraCollisionOrigin,cameraDesiredPosition,cameraDesiredPosition,cameraCollisionDirection,cameraCollisionHits,.42,.72)"), "The camera boom must be clamped against the streamed terrain using reusable buffers.");
+assert.ok(game.includes("avatar.antenna.rotation.z="), "The antenna needs secondary motion tied to player locomotion.");
+assert.ok(game.includes("avatar.packGlow.material.emissiveIntensity=lerp("), "Suit drive glow must respond smoothly to movement and flight.");
 assert.match(game, /biomeDetail=biomeDetail\.userData\.setQuality\(quality\)/, "Biome detail density must follow the active quality profile.");
 const detailSource = readFileSync(new URL("../assets/planetary-detail.js", import.meta.url), "utf8");
 const debugHarness = readFileSync(new URL("../play/debug-harness.js", import.meta.url), "utf8");
