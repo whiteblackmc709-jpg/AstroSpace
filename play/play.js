@@ -13,7 +13,7 @@ import { mountSocialUI } from "./social-ui.js?v=phase-1c-quality-profile-r1";
 import { createPlanetPbrMaps, createPlanetPbrMaterial, createCinematicEnvironment } from "../assets/pbr-surfaces.js?v=toolbar-boot-fix-r1";
 import { createPlanetaryDetail } from "../assets/planetary-detail.js?v=orient-cylinder-three-scope-r1";
 import { createPostProcessingPipeline } from "../assets/postfx.js?v=cinematic-postfx-r1";
-import { sampleAtmosphereCycle, attachInstancedWind, attachWaterSurface } from "../assets/environment-effects.js?v=environment-effects-r1";
+import { sampleAtmosphereCycle, attachInstancedWind, attachWaterSurface, createBlackHoleEventVfx } from "../assets/environment-effects.js?v=environment-effects-r1";
 import { createPlayDebugOverlay, createSeededRandom, parsePlayDebugOptions, PLAY_DEBUG_BOOKMARKS, collectTriangleBreakdown } from "./debug-harness.js?v=phase-2a2-profiling-r1";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 const SAVE_KEY="astrospace-campaign-v2";
@@ -30,7 +30,7 @@ const freshSave=()=>({regionCursor:0,taskProgress:{},completedRegions:[],complet
 
 function loadSave(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return freshSave();const p=JSON.parse(raw),b=freshSave();return {...b,...p,taskProgress:p.taskProgress&&typeof p.taskProgress==="object"?p.taskProgress:{},completedRegions:Array.isArray(p.completedRegions)?p.completedRegions:[],completedPlanets:Array.isArray(p.completedPlanets)?p.completedPlanets:[],bonusFound:Array.isArray(p.bonusFound)?p.bonusFound:[],unlockedWorlds:Array.isArray(p.unlockedWorlds)?p.unlockedWorlds:["kharon"],regionCursor:clamp(Number(p.regionCursor)||0,0,REGIONS.length-1),character:{...DEFAULT_CHARACTER,...(p.character&&typeof p.character==="object"?p.character:{})}};}catch{return freshSave();}}
 const save=loadSave();
-let THREE,scene,camera,cameraDesiredPosition=null,travelSpaceColor=null,renderer,clock,avatar,worldRoot,terrain,biomeDetail=null,skyShell=null,skyDomeMaterial=null,skyStarMaterial=null,skySunMaterial=null,atmosphereFogDay=null,atmosphereFogNight=null,lastAtmosphereSync=-1,sunLight=null,fillLight=null,frontFillLight=null,worldGlow=null,transitRoot=null,travelSequence=null,relays=[],missionEntities=[],secretEntities=[],activeEventEntities=[],worldShaders=[],debugOverlay=null,postFx=null,currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]),currentWorld=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];
+let THREE,scene,camera,cameraDesiredPosition=null,travelSpaceColor=null,renderer,clock,avatar,worldRoot,terrain,biomeDetail=null,skyShell=null,skyDomeMaterial=null,skyStarMaterial=null,skySunMaterial=null,atmosphereFogDay=null,atmosphereFogNight=null,lastAtmosphereSync=-1,sunLight=null,fillLight=null,frontFillLight=null,worldGlow=null,transitRoot=null,travelSequence=null,relays=[],missionEntities=[],secretEntities=[],activeEventEntities=[],activeEventVfx=null,worldShaders=[],debugOverlay=null,postFx=null,currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]),currentWorld=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];
 const INITIAL_QUALITY=(()=>{try{return normalizeLegacyQuality(JSON.parse(localStorage.getItem("astrospace-settings-v2")||"{}").quality);}catch{return "balanced";}})();
 const INITIAL_REDUCED_FLASH=(()=>{try{return localStorage.getItem("astrospace-visual-accessibility-v1")==="true";}catch{return false;}})();
 let accountSession=null,accountConfigured=false,cloudSaveTimer=null,stepAccumulator=0,eventNextAt=55,eventUntil=0,activeEvent="",audioStarted=false,uiSystems=null,environmentTarget=null,settings={quality:INITIAL_QUALITY,qualityProfile:resolveQualityProfile(INITIAL_QUALITY).id,fov:58,sensitivity:1,invert:false,reducedMotion:false,reducedFlash:INITIAL_REDUCED_FLASH,music:.24,ambience:.22,sfx:.55,subtitles:true,hud:true};
@@ -1337,6 +1337,7 @@ function clearWorldEvent(){
  for(const entity of activeEventEntities){entity.userData.active=false;worldRoot?.remove(entity);}
  activeEventEntities=[];
  secretEntities=secretEntities.filter(entity=>entity.userData.role!=="event");
+ if(activeEventVfx){worldRoot?.remove(activeEventVfx);disposeObject3DResources(activeEventVfx,scene);activeEventVfx=null;}
  activeEvent="";$("world-event").hidden=true;
 }
 function triggerWorldEvent(){
@@ -1350,6 +1351,11 @@ function triggerWorldEvent(){
   const task={id:"event-"+Math.floor(elapsed)+"-"+i,type:"event",title:activeEvent,item:"ANOMALY SHARD",x,z};
   const entity=createMarker(task,"event",i,4);entity.userData.eventId=task.id;
   activeEventEntities.push(entity);secretEntities.push(entity);worldRoot.add(entity);
+ }
+ if(currentWorld.id==="nox"&&activeEvent==="Gravitic inversion"){
+  const vx=avatar.group.position.x+240,vz=avatar.group.position.z-220;
+  activeEventVfx=createBlackHoleEventVfx(THREE,{accent:currentWorld.accent,secondary:currentWorld.palette[3],seed:currentRegion.seed+Math.floor(elapsed),quality:settings.quality,position:{x:vx,y:terrainHeight(vx,vz,currentWorld)+48,z:vz}});
+  worldRoot.add(activeEventVfx);
  }
  $("world-event-name").textContent=activeEvent.toUpperCase();
  $("world-event-time").textContent="RECOVER 4 ANOMALY SHARDS // +90 EACH";
@@ -1431,6 +1437,7 @@ function animate(){
  if(!travelSequence&&activeEvent&&elapsed>eventUntil){clearWorldEvent();}
  if(!travelSequence)for(const o of animatedObjects){o.position.y=o.userData.baseY+Math.sin(elapsed*.8+o.position.x*.01)*2.8;o.rotation.y+=dt*.13;}
  if(biomeDetail?.userData?.update)biomeDetail.userData.update(elapsed,dt);
+ activeEventVfx?.userData?.update?.(elapsed,dt);
  postFx?.update(dt);
  if(skyDomeMaterial)skyDomeMaterial.uniforms.uTime.value=elapsed;
  for(const shader of worldShaders)shader.uTime.value=elapsed;
