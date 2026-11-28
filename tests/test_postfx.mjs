@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   POSTFX_QUALITY_PROFILES,
   PLANET_GRADE_PRESETS,
@@ -129,4 +130,18 @@ assert.equal(pipeline.getProfile().samples, 8);
 pipeline.setReducedFlash(true);
 assert.equal(pipeline.getReducedFlash(), true);
 pipeline.dispose();
+
+const playSource = readFileSync(new URL("../play/play.js", import.meta.url), "utf8");
+const htmlSource = readFileSync(new URL("../play/index.html", import.meta.url), "utf8");
+const cssSource = readFileSync(new URL("../play/play.css", import.meta.url), "utf8");
+assert.match(htmlSource, /type="importmap"[\\s\\S]*?"three":"https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/three@0\\.170\\.0\\/build\\/three\\.module\\.js"/);
+assert.match(htmlSource, /"three\\/addons\\/":"https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/three@0\\.170\\.0\\/examples\\/jsm\\/"/);
+assert.match(htmlSource, /play\\/play\\.js\\?v=cinematic-postfx-r1/);
+assert.match(htmlSource, /id="reduced-flash"/);
+assert.match(playSource, /SAVE_KEY="astrospace-campaign-v2"/);
+assert.match(playSource, /astrospace-visual-accessibility-v1/);
+assert.match(playSource, /await createPostProcessingPipeline/);
+assert.match(playSource, /if\\(postFx\\?\\.isEnabled\\(\\)\\)postFx\\.render\\(scene,camera\\);else renderer\\.render\\(scene,camera\\);/);
+assert.match(cssSource, /postfx-active \\.world-grade/);
+console.log("Post-FX integration contract: PASS — pinned import map, cache-bust, reduced-flash option and direct-render fallback.");
 console.log("Post-FX contract: PASS — quality tiers, six planet grades, HalfFloat/MSAA target, OutputPass order and direct-render failure fallback.");
