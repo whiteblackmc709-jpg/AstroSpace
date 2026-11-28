@@ -20,6 +20,8 @@ assert.match(html, /id="adaptive-quality"/, "Settings must expose adaptive frame
 assert.match(game, /function updatePerformanceGovernor\(/, "The renderer must adapt to measured frame time.");
 assert.match(game, /for\(const o of animatedObjects\)/, "Per-frame world traversal must be removed.");
 assert.match(game, /createPlanetaryDetail\(THREE,next/, "Every planet must receive its biome-specific detail layer.");
+assert.ok(game.includes("createOceanSurface(THREE,w"), "Nerith must render a scalable ocean surface.");
+assert.ok(game.includes("worldShaders.push(ocean.userData.shaderUniforms)"), "Ocean animation uniforms must be driven by the existing frame loop.");
 assert.match(game, /biomeDetail=biomeDetail\.userData\.setQuality\(quality\)/, "Biome detail density must follow the active quality profile.");
 const detailSource = readFileSync(new URL("../assets/planetary-detail.js", import.meta.url), "utf8");
 const debugHarness = readFileSync(new URL("../play/debug-harness.js", import.meta.url), "utf8");
