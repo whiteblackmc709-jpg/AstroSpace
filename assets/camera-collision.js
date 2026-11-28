@@ -14,7 +14,8 @@ export function resolveCameraClip(
   minimumDistance = 0.72
 ) {
   if (out?.copy && desired) out.copy(desired);
-  if (!raycaster?.set || !collider || !origin || !desired?.x && desired?.x !== 0 ||
+  if (!raycaster?.set || !collider || !origin || !desired ||
+      !Number.isFinite(desired.x) || !Number.isFinite(desired.y) || !Number.isFinite(desired.z) ||
       !out?.copy || !directionScratch?.copy) return false;
 
   directionScratch.copy(desired).sub(origin);
