@@ -31,7 +31,7 @@ const freshSave=()=>({regionCursor:0,taskProgress:{},completedRegions:[],complet
 
 function loadSave(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return freshSave();const p=JSON.parse(raw),b=freshSave();return {...b,...p,taskProgress:p.taskProgress&&typeof p.taskProgress==="object"?p.taskProgress:{},completedRegions:Array.isArray(p.completedRegions)?p.completedRegions:[],completedPlanets:Array.isArray(p.completedPlanets)?p.completedPlanets:[],bonusFound:Array.isArray(p.bonusFound)?p.bonusFound:[],unlockedWorlds:Array.isArray(p.unlockedWorlds)?p.unlockedWorlds:["kharon"],regionCursor:clamp(Number(p.regionCursor)||0,0,REGIONS.length-1),character:{...DEFAULT_CHARACTER,...(p.character&&typeof p.character==="object"?p.character:{})}};}catch{return freshSave();}}
 const save=loadSave();
-let THREE,scene,camera,cameraDesiredPosition=null,travelSpaceColor=null,renderer,clock,avatar,worldRoot,terrain,biomeDetail=null,skyShell=null,skyDomeMaterial=null,skyStarMaterial=null,skySunMaterial=null,atmosphereFogDay=null,atmosphereFogNight=null,lastAtmosphereSync=-1,sunLight=null,fillLight=null,frontFillLight=null,worldGlow=null,transitRoot=null,travelSequence=null,relays=[],missionEntities=[],secretEntities=[],activeEventEntities=[],activeEventVfx=null,worldShaders=[],debugOverlay=null,postFx=null,currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]),currentWorld=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];
+let THREE,scene,camera,cameraDesiredPosition=null,travelSpaceColor=null,renderer,clock,avatar,worldRoot,terrain,biomeDetail=null,skyShell=null,skyDomeMaterial=null,skyStarMaterial=null,skySunMaterial=null,atmosphereFogDay=null,atmosphereFogNight=null,lastAtmosphereSync=-1,hemisphereLight=null,atmosphereSunDay=null,atmosphereSunTwilight=null,atmosphereWarmTint=null,sunLight=null,fillLight=null,frontFillLight=null,worldGlow=null,transitRoot=null,travelSequence=null,relays=[],missionEntities=[],secretEntities=[],activeEventEntities=[],activeEventVfx=null,worldShaders=[],debugOverlay=null,postFx=null,currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]),currentWorld=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];
 let cameraCollisionRaycaster=null,cameraCollisionOrigin=null,cameraCollisionDirection=null,cameraCollisionHits=[];
 const INITIAL_QUALITY=(()=>{try{return normalizeLegacyQuality(JSON.parse(localStorage.getItem("astrospace-settings-v2")||"{}").quality);}catch{return "balanced";}})();
 const INITIAL_REDUCED_FLASH=(()=>{try{return localStorage.getItem("astrospace-visual-accessibility-v1")==="true";}catch{return false;}})();
@@ -177,7 +177,7 @@ async function initGame(){
  catch(error){environmentTarget=null;console.warn("AstroSpace cinematic environment skipped; using direct scene lighting",error);}
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=settings.quality!=="performance";renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=true;clock=new THREE.Clock();
- scene.add(new THREE.HemisphereLight(0xdff5ed,0x34483f,1.48));
+ hemisphereLight=new THREE.HemisphereLight(0xdff5ed,0x34483f,1.48);scene.add(hemisphereLight);atmosphereSunDay=new THREE.Color();atmosphereSunTwilight=new THREE.Color();atmosphereWarmTint=new THREE.Color("#ffd09a");
  sunLight=new THREE.DirectionalLight(currentWorld.light,4.15);sunLight.position.set(-180,260,-130);sunLight.castShadow=true;sunLight.shadow.mapSize.set(settings.quality==="cinematic"?4096:settings.quality==="performance"?1024:2048,settings.quality==="cinematic"?4096:settings.quality==="performance"?1024:2048);sunLight.shadow.camera.left=-320;sunLight.shadow.camera.right=320;sunLight.shadow.camera.top=320;sunLight.shadow.camera.bottom=-320;sunLight.shadow.bias=-.00008;sunLight.shadow.normalBias=.035;sunLight.shadow.radius=4;scene.add(sunLight);
  fillLight=new THREE.DirectionalLight(currentWorld.accent,1.52);fillLight.position.set(180,85,210);scene.add(fillLight);
  frontFillLight=new THREE.DirectionalLight(currentWorld.palette[3],.94);frontFillLight.position.set(-60,40,180);scene.add(frontFillLight);
@@ -423,7 +423,10 @@ function updatePlanetAtmosphere(force=false){
  sunLight.position.copy(avatar.group.position).addScaledVector(sunDirection,460);
  sunLight.target.position.copy(avatar.group.position);
  sunLight.target.updateMatrixWorld();
- sunLight.intensity=.22+3.93*cycle.daylight;
+ sunLight.intensity=.22+4.03*cycle.daylight;
+ if(atmosphereSunDay&&atmosphereSunTwilight)sunLight.color.copy(atmosphereSunDay).lerp(atmosphereSunTwilight,cycle.twilight);
+ if(hemisphereLight)hemisphereLight.intensity=.72+.76*cycle.daylight;
+ if(worldGlow)worldGlow.intensity=(currentWorld.terrain===2?22:16)*(.72+cycle.night*.38);
  if(fillLight)fillLight.intensity=.52+1.02*cycle.night;
  if(frontFillLight)frontFillLight.intensity=.56+.62*cycle.night;
  if(scene?.fog&&atmosphereFogDay&&atmosphereFogNight)scene.fog.color.copy(atmosphereFogDay).lerp(atmosphereFogNight,cycle.night);
@@ -1103,7 +1106,7 @@ function buildWorld(worldId,travel=true){
  clearWorldEvent();
  currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]||REGIONS[0]);
  const next=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];if(worldId&&worldId!==next.id)worldId=next.id;
- disposeWorld();currentWorld=next;postFx?.setPlanet(next.id);scene.background=new THREE.Color(next.sky);scene.fog=new THREE.Fog(next.fog,560,4800);atmosphereFogDay=new THREE.Color(next.fog);atmosphereFogNight=new THREE.Color(next.palette[0]).multiplyScalar(.56);lastAtmosphereSync=-1;
+ disposeWorld();currentWorld=next;postFx?.setPlanet(next.id);scene.background=new THREE.Color(next.sky);scene.fog=new THREE.Fog(next.fog,560,4800);atmosphereFogDay=new THREE.Color(next.fog);atmosphereFogNight=new THREE.Color(next.palette[0]).multiplyScalar(.56);if(atmosphereSunDay)atmosphereSunDay.set(next.light);if(atmosphereSunTwilight)atmosphereSunTwilight.set(next.accent).lerp(atmosphereWarmTint,.28);lastAtmosphereSync=-1;
  if(skyDomeMaterial){skyDomeMaterial.uniforms.uHorizon.value.set(next.palette[2]);skyDomeMaterial.uniforms.uZenith.value.set(next.sky);skyDomeMaterial.uniforms.uDeep.value.set(next.palette[0]);skyDomeMaterial.uniforms.uAccent.value.set(next.accent);}
 
  if(sunLight){sunLight.color.set(next.light);sunLight.intensity=next.terrain===2?4.25:4.15;}
