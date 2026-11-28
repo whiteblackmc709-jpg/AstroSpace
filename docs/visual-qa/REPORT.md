@@ -35,9 +35,10 @@
 
 ## Validation evidence
 
-- GitHub Actions run [46131105547](https://github.com/whiteblackmc709-jpg/AstroSpace/actions/runs/46131105547), commit `ce5f0029ee29bd6f2d480484bca5b6c0138cd5bb`: **success** after the biome wind controller integration.
-- That workflow includes JS syntax checks, HTML/CSS entry contracts, pinned Three.js 0.170.0 scene startup across six worlds, terrain LOD, resource lifecycle, campaign/flight contracts, PBR and environment shader contracts, post-FX/Photo Mode contracts, event VFX, camera collision, C++ build/CTest and JSON validation.
-- A later cache-key-only refresh for the wind-enabled biome detail module is being revalidated by the branch Actions runs; see the branch's latest workflow status before considering that exact HEAD release-ready.
+- GitHub Actions run [46131289223](https://github.com/whiteblackmc709-jpg/AstroSpace/actions/runs/46131289223), exact branch HEAD `e55be07374c24f6a4efa25bec830e9b3648cefeb`: **success**.
+- The successful workflow includes JavaScript syntax, HTML/CSS entry contracts, pinned Three.js 0.170.0 startup across six worlds, terrain LOD and resource lifecycle, campaign/flight contracts, PBR/environment/water/biome-wind contracts, post-FX/Photo Mode, event VFX, camera collision, C++ build/CTest and JSON validation.
+- The latest Vercel Preview for the same SHA is **READY**: [open the playable preview] (https://astro-space-mo1ejbj9q-astro-space-team.vercel.app/play/). This is a Preview deployment, not Production.
+- Branch relationship at this HEAD: `visual/cinematic-grade` is 77 commits ahead of `phase/1a-measurement-harness`, 0 behind; `main` remains at `455056958165bb0bae6cd2a1af171ac7930cf782`. PR #14 remains open as Draft and unmerged.
 - Source/contract CI does not verify shader appearance on every physical GPU, does not supply before/after screenshots, and cannot establish a 60 FPS result.
 
 ## Not yet signed off
