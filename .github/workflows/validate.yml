@@ -23,6 +23,7 @@ jobs:
           node --check assets/three-resource-lifecycle.js
           node --check assets/postfx.js
           node --check assets/environment-effects.js
+          node --check assets/camera-collision.js
           node --check tools/capture.mjs
           node --check play/debug-harness.js
           node --check play/quality-profile.js
