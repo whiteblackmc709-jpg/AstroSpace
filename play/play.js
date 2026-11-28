@@ -11,7 +11,7 @@ import * as AccountSystem from "./auth.js";
 import * as SocialSystem from "./social.js";
 import { mountSocialUI } from "./social-ui.js?v=phase-1c-quality-profile-r1";
 import { createPlanetPbrMaps, createPlanetPbrMaterial, createCinematicEnvironment } from "../assets/pbr-surfaces.js?v=toolbar-boot-fix-r1";
-import { createPlanetaryDetail } from "../assets/planetary-detail.js?v=orient-cylinder-three-scope-r1";
+import { createPlanetaryDetail } from "../assets/planetary-detail.js?v=shared-biome-wind-r1";
 import { createPostProcessingPipeline } from "../assets/postfx.js?v=cinematic-photo-dof-r1";
 import { sampleAtmosphereCycle, attachInstancedWind, attachWaterSurface, createBlackHoleEventVfx, createOceanSurface } from "../assets/environment-effects.js?v=water-blackhole-r2";
 import { resolveCameraClip } from "../assets/camera-collision.js?v=boom-clip-r1";
