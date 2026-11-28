@@ -136,7 +136,7 @@ const htmlSource = readFileSync(new URL("../play/index.html", import.meta.url), 
 const cssSource = readFileSync(new URL("../play/play.css", import.meta.url), "utf8");
 assert.ok(htmlSource.includes('"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"'));
 assert.ok(htmlSource.includes('"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"'));
-assert.ok(htmlSource.includes('play/play.js?v=cinematic-postfx-r1'));
+assert.ok(htmlSource.includes('play/play.js?v=environment-effects-r1'));
 assert.ok(htmlSource.includes('id="reduced-flash"'));
 assert.ok(playSource.includes('SAVE_KEY="astrospace-campaign-v2"'));
 assert.ok(playSource.includes('astrospace-visual-accessibility-v1'));
