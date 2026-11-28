@@ -12,6 +12,7 @@ import * as SocialSystem from "./social.js";
 import { mountSocialUI } from "./social-ui.js?v=phase-1c-quality-profile-r1";
 import { createPlanetPbrMaps, createPlanetPbrMaterial, createCinematicEnvironment } from "../assets/pbr-surfaces.js?v=toolbar-boot-fix-r1";
 import { createPlanetaryDetail } from "../assets/planetary-detail.js?v=orient-cylinder-three-scope-r1";
+import { createPostProcessingPipeline } from "../assets/postfx.js?v=cinematic-postfx-r1";
 import { createPlayDebugOverlay, createSeededRandom, parsePlayDebugOptions, PLAY_DEBUG_BOOKMARKS, collectTriangleBreakdown } from "./debug-harness.js?v=phase-2a2-profiling-r1";
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 const SAVE_KEY="astrospace-campaign-v2";
@@ -28,9 +29,10 @@ const freshSave=()=>({regionCursor:0,taskProgress:{},completedRegions:[],complet
 
 function loadSave(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return freshSave();const p=JSON.parse(raw),b=freshSave();return {...b,...p,taskProgress:p.taskProgress&&typeof p.taskProgress==="object"?p.taskProgress:{},completedRegions:Array.isArray(p.completedRegions)?p.completedRegions:[],completedPlanets:Array.isArray(p.completedPlanets)?p.completedPlanets:[],bonusFound:Array.isArray(p.bonusFound)?p.bonusFound:[],unlockedWorlds:Array.isArray(p.unlockedWorlds)?p.unlockedWorlds:["kharon"],regionCursor:clamp(Number(p.regionCursor)||0,0,REGIONS.length-1),character:{...DEFAULT_CHARACTER,...(p.character&&typeof p.character==="object"?p.character:{})}};}catch{return freshSave();}}
 const save=loadSave();
-let THREE,scene,camera,cameraDesiredPosition=null,travelSpaceColor=null,renderer,clock,avatar,worldRoot,terrain,biomeDetail=null,skyShell=null,skyDomeMaterial=null,sunLight=null,fillLight=null,frontFillLight=null,worldGlow=null,transitRoot=null,travelSequence=null,relays=[],missionEntities=[],secretEntities=[],activeEventEntities=[],worldShaders=[],debugOverlay=null,currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]),currentWorld=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];
+let THREE,scene,camera,cameraDesiredPosition=null,travelSpaceColor=null,renderer,clock,avatar,worldRoot,terrain,biomeDetail=null,skyShell=null,skyDomeMaterial=null,sunLight=null,fillLight=null,frontFillLight=null,worldGlow=null,transitRoot=null,travelSequence=null,relays=[],missionEntities=[],secretEntities=[],activeEventEntities=[],worldShaders=[],debugOverlay=null,postFx=null,currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]),currentWorld=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];
 const INITIAL_QUALITY=(()=>{try{return normalizeLegacyQuality(JSON.parse(localStorage.getItem("astrospace-settings-v2")||"{}").quality);}catch{return "balanced";}})();
-let accountSession=null,accountConfigured=false,cloudSaveTimer=null,stepAccumulator=0,eventNextAt=55,eventUntil=0,activeEvent="",audioStarted=false,uiSystems=null,environmentTarget=null,settings={quality:INITIAL_QUALITY,qualityProfile:resolveQualityProfile(INITIAL_QUALITY).id,fov:58,sensitivity:1,invert:false,reducedMotion:false,music:.24,ambience:.22,sfx:.55,subtitles:true,hud:true};
+const INITIAL_REDUCED_FLASH=(()=>{try{return localStorage.getItem("astrospace-visual-accessibility-v1")==="true";}catch{return false;}})();
+let accountSession=null,accountConfigured=false,cloudSaveTimer=null,stepAccumulator=0,eventNextAt=55,eventUntil=0,activeEvent="",audioStarted=false,uiSystems=null,environmentTarget=null,settings={quality:INITIAL_QUALITY,qualityProfile:resolveQualityProfile(INITIAL_QUALITY).id,fov:58,sensitivity:1,invert:false,reducedMotion:false,reducedFlash:INITIAL_REDUCED_FLASH,music:.24,ambience:.22,sfx:.55,subtitles:true,hud:true};
 let yaw=0,pitch=.13,cameraDistance=17.5,dragging=false,lastX=0,lastY=0,flightMode=false,velocityY=0,horizontalFlightSpeed=0,jumpVelocity=0,elapsed=0,frame=0;
 let animatedObjects=[],adaptiveScale=1,performanceElapsed=0,performanceFrames=0,lastFps=60,graphicsProfile={pixelRatio:1.32,shadowSize:1536,maxPixels:4800000,exposure:1.08};
 const keys=new Set(),touchKeys=new Set();
@@ -42,7 +44,7 @@ const isInputDown=code=>keys.has(code)||touchKeys.has(code);
  try{
   THREE=await import(THREE_URL);
   bootStage="initialising the planetary scene";
-  initGame();
+  await initGame();
   loader.classList.add("loaded");
   setTimeout(()=>loader.remove(),850);
   if(!save.introSeen&&!RUN_OPTIONS.bookmark)$("intro-overlay").hidden=false;
@@ -163,7 +165,7 @@ function startCompatibilityScene(error,stage){
  if(ctx)draw(0);
 }
 
-function initGame(){
+async function initGame(){
  scene=new THREE.Scene();scene.background=new THREE.Color(currentWorld.sky);scene.fog=new THREE.Fog(currentWorld.fog,220,3700);
  camera=new THREE.PerspectiveCamera(settings.fov,1,.1,8500);cameraDesiredPosition=new THREE.Vector3();travelSpaceColor=new THREE.Color("#020711");
  renderer=createAdaptiveRenderer($("game-canvas"));
@@ -189,7 +191,14 @@ function initGame(){
  window.addEventListener("resize",resize);window.addEventListener("keydown",onKeyDown);window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>{keys.clear();touchKeys.clear();});
  $("game-canvas").addEventListener("pointerdown",onPointerDown);window.addEventListener("pointermove",onPointerMove);window.addEventListener("pointerup",()=>dragging=false);
  $("game-canvas").addEventListener("wheel",e=>{e.preventDefault();if(!travelSequence)cameraDistance=clamp(cameraDistance+e.deltaY*.012,10,34);},{passive:false});
- $("begin-button").addEventListener("click",()=>{$("intro-overlay").hidden=true;save.introSeen=true;persist();toast("A.R.I.A. ONLINE // RESTORE THE THREE ANCIENT RELAYS");});
+ try{
+  postFx=await createPostProcessingPipeline(THREE,renderer,{scene,camera,quality:settings.quality,planetId:currentWorld.id,width:innerWidth,height:innerHeight,pixelRatio:renderer.getPixelRatio?.()||1,reducedFlash:settings.reducedFlash,onWarning:(message,error)=>console.warn(message,error)});
+  postFx.setQuality(settings.quality);postFx.setPlanet(currentWorld.id);postFx.setReducedFlash(settings.reducedFlash);postFx.setEnabled(!RUN_OPTIONS.off.includes("post"));
+  postFx.setSize(innerWidth,innerHeight,renderer.getPixelRatio?.()||1);
+ }catch(error){postFx=null;console.warn("AstroSpace post-processing setup skipped; direct rendering remains active.",error);}
+ document.querySelector(".game-shell")?.classList.toggle("postfx-active",!!postFx?.isEnabled());
+ const reducedFlashToggle=$("reduced-flash");
+ if(reducedFlashToggle){reducedFlashToggle.checked=settings.reducedFlash;reducedFlashToggle.addEventListener("change",()=>{settings.reducedFlash=reducedFlashToggle.checked;postFx?.setReducedFlash(settings.reducedFlash);try{localStorage.setItem("astrospace-visual-accessibility-v1",String(settings.reducedFlash));}catch(error){console.warn("Visual accessibility preference could not be saved",error);}});}
  updateUI();applyCameraBookmark();debugOverlay=createPlayDebugOverlay({renderer,options:RUN_OPTIONS,getQuality:()=>settings.quality,getTriangleBreakdown:()=>collectTriangleBreakdown(scene)});requestAnimationFrame(animate);
 }
 function applyCameraBookmark(){
@@ -246,7 +255,7 @@ function onKeyDown(e){
 }
 function onPointerDown(e){if(travelSequence||e.button!==0)return;dragging=true;lastX=e.clientX;lastY=e.clientY;$("game-canvas").setPointerCapture?.(e.pointerId);}
 function onPointerMove(e){if(travelSequence||!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0037*settings.sensitivity;pitch=clamp(pitch+dy*.0022*settings.sensitivity*(settings.invert?-1:1),-.12,.72);}
-function resize(){if(!renderer)return;const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){if(!renderer)return;const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();postFx?.setSize(w,h,renderer.getPixelRatio?.()||1);}
 function syncRenderScale(){
  if(!renderer)return;
  const dpr=window.devicePixelRatio||1,viewportPixels=Math.max(1,window.innerWidth*window.innerHeight);
@@ -255,7 +264,7 @@ function syncRenderScale(){
  const ratio=RUN_OPTIONS.lockscale!==null
   ?RUN_OPTIONS.lockscale
   :Math.max(.62,Math.min(dpr,graphicsProfile.pixelRatio,budgetRatio)*adaptive);
- renderer.setPixelRatio(ratio);renderer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight),false);
+ renderer.setPixelRatio(ratio);renderer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight),false);postFx?.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight),ratio);
  const node=$("render-scale-display");if(node)node.textContent="RENDER "+Math.round(ratio*100)+"%";
 }
 function applyDebugRenderFlags(){
@@ -268,6 +277,8 @@ function applyDebugRenderFlags(){
    if(["grass","foliage","river","rocks","sky"].includes(renderGroup)&&off.includes(renderGroup))object.visible=false;
   });
  }
+ postFx?.setEnabled(!off.includes("post"));
+ document.querySelector(".game-shell")?.classList.toggle("postfx-active",!!postFx?.isEnabled());
  document.querySelector(".game-shell")?.classList.toggle("debug-hide-hud",off.includes("hud"));
 }
 function applyGraphicsSettings(prefs={}){
@@ -281,7 +292,8 @@ function applyGraphicsSettings(prefs={}){
   "8k":{pixelRatio:1.9,shadowSize:3072,maxPixels:12000000,exposure:1.12}
  };
  graphicsProfile=profiles[quality]||profiles.balanced;
- settings={...settings,...prefs,quality,qualityProfile:resolvedProfile.id,adaptiveQuality:prefs.adaptiveQuality!==false};
+ const systemReducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
+ settings={...settings,...prefs,quality,qualityProfile:resolvedProfile.id,adaptiveQuality:prefs.adaptiveQuality!==false,reducedMotion:prefs.reducedMotion===true||systemReducedMotion};
  if(settings.adaptiveQuality===false)adaptiveScale=1;
  if(renderer){
   renderer.toneMappingExposure=graphicsProfile.exposure;
@@ -293,6 +305,8 @@ function applyGraphicsSettings(prefs={}){
  if(camera){camera.fov=Number(prefs.fov)||settings.fov||58;camera.updateProjectionMatrix();}
  terrain?.userData?.setGeometryQuality?.(quality);void terrain?.userData?.refreshPbr?.(quality);
  if(biomeDetail?.userData?.setQuality)biomeDetail=biomeDetail.userData.setQuality(quality);
+ postFx?.setQuality(quality);postFx?.setReducedFlash(settings.reducedFlash);
+ document.querySelector(".game-shell")?.classList.toggle("postfx-active",!!postFx?.isEnabled());
  applyDebugRenderFlags();
 }
 function updatePerformanceGovernor(dt){
@@ -1066,7 +1080,7 @@ function buildWorld(worldId,travel=true){
  clearWorldEvent();
  currentRegion=seedRegion(REGIONS[Math.min(save.regionCursor,REGIONS.length-1)]||REGIONS[0]);
  const next=WORLDS.find(w=>w.id===currentRegion.planetId)||WORLDS[0];if(worldId&&worldId!==next.id)worldId=next.id;
- disposeWorld();currentWorld=next;scene.background=new THREE.Color(next.sky);scene.fog=new THREE.Fog(next.fog,560,4800);
+ disposeWorld();currentWorld=next;postFx?.setPlanet(next.id);scene.background=new THREE.Color(next.sky);scene.fog=new THREE.Fog(next.fog,560,4800);
  if(skyDomeMaterial){skyDomeMaterial.uniforms.uHorizon.value.set(next.palette[2]);skyDomeMaterial.uniforms.uZenith.value.set(next.sky);skyDomeMaterial.uniforms.uDeep.value.set(next.palette[0]);skyDomeMaterial.uniforms.uAccent.value.set(next.accent);}
 
  if(sunLight){sunLight.color.set(next.light);sunLight.intensity=next.terrain===2?4.25:4.15;}
@@ -1398,6 +1412,7 @@ function animate(){
  if(!travelSequence&&activeEvent&&elapsed>eventUntil){clearWorldEvent();}
  if(!travelSequence)for(const o of animatedObjects){o.position.y=o.userData.baseY+Math.sin(elapsed*.8+o.position.x*.01)*2.8;o.rotation.y+=dt*.13;}
  if(biomeDetail?.userData?.update)biomeDetail.userData.update(elapsed,dt);
+ postFx?.update(dt);
  if(skyDomeMaterial)skyDomeMaterial.uniforms.uTime.value=elapsed;
  for(const shader of worldShaders)shader.uTime.value=elapsed;
  if(frame%8===0){updatePrompt();updateWorldUI();updateFlightReadout();}
@@ -1406,7 +1421,7 @@ function animate(){
  const updateMs=measureDebug?performance.now()-updateStartedAt:null;
  debugOverlay?.beginGpuFrame();
  const renderStartedAt=measureDebug?performance.now():0;
- renderer.render(scene,camera);
+ if(postFx?.isEnabled())postFx.render(scene,camera);else renderer.render(scene,camera);
  const renderSubmitMs=measureDebug?performance.now()-renderStartedAt:null;
  debugOverlay?.endGpuFrame();
  debugOverlay?.update(rawDt,updateMs,renderSubmitMs);
