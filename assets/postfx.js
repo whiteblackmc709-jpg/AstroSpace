@@ -163,17 +163,18 @@ function createGradeShader(THREE, width, height) {
 }
 
 const DEFAULT_ADDON_LOADER = async () => {
-  const [composer, renderPass, bloom, shader, output, gtao, smaa] = await Promise.all([
+  const [composer, renderPass, bloom, shader, output, gtao, smaa, bokeh] = await Promise.all([
     import("three/addons/postprocessing/EffectComposer.js"),
     import("three/addons/postprocessing/RenderPass.js"),
     import("three/addons/postprocessing/UnrealBloomPass.js"),
     import("three/addons/postprocessing/ShaderPass.js"),
     import("three/addons/postprocessing/OutputPass.js"),
     import("three/addons/postprocessing/GTAOPass.js").catch(() => null),
-    import("three/addons/postprocessing/SMAAPass.js").catch(() => null)
+    import("three/addons/postprocessing/SMAAPass.js").catch(() => null),
+    import("three/addons/postprocessing/BokehPass.js").catch(() => null)
   ]);
   return { EffectComposer: composer, RenderPass: renderPass, UnrealBloomPass: bloom,
-    ShaderPass: shader, OutputPass: output, GTAOPass: gtao, SMAAPass: smaa };
+    ShaderPass: shader, OutputPass: output, GTAOPass: gtao, SMAAPass: smaa, BokehPass: bokeh };
 };
 
 function resolveConstructor(module, name) {
@@ -210,6 +211,8 @@ function fallbackController(renderer, warning = null) {
     setQuality() { return false; },
     setPlanet(id) { currentPlanet = PLANET_GRADE_PRESETS[id] ? id : "kharon"; },
     setReducedFlash(value) { reducedFlash = !!value; },
+    setPhotoMode() { return false; },
+    getPhotoMode() { return false; },
     setSize() {},
     update() {},
     render(scene, camera) { renderer.render(scene, camera); },
@@ -234,8 +237,9 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
   let requestedEnabled = options.enabled !== false;
   let reducedFlash = options.reducedFlash === true;
   let planetId = PLANET_GRADE_PRESETS[options.planetId] ? options.planetId : "kharon";
-  let composer = null, renderPass = null, aoPass = null, bloomPass = null;
+  let composer = null, renderPass = null, aoPass = null, bloomPass = null, bokehPass = null;
   let gradePass = null, outputPass = null, smaaPass = null, target = null;
+  let photoMode = false;
   let targetGrade = getPlanetGrade(planetId);
   const currentGrade = {
     lift: [...targetGrade.lift], gamma: [...targetGrade.gamma], gain: [...targetGrade.gain],
@@ -250,10 +254,11 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
   const disposeComposer = () => {
     try { composer?.dispose?.(); } catch {}
     try { target?.dispose?.(); } catch {}
-    for (const pass of [aoPass, bloomPass, gradePass, outputPass, smaaPass]) {
+    for (const pass of [aoPass, bloomPass, gradePass, bokehPass, outputPass, smaaPass]) {
       try { pass?.dispose?.(); } catch {}
     }
-    composer = renderPass = aoPass = bloomPass = gradePass = outputPass = smaaPass = target = null;
+    composer = renderPass = aoPass = bloomPass = gradePass = bokehPass = outputPass = smaaPass = target = null;
+    photoMode = false;
   };
 
   try {
@@ -265,6 +270,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
     const OutputPass = resolveConstructor(addons?.OutputPass, "OutputPass");
     const GTAOPass = resolveConstructor(addons?.GTAOPass, "GTAOPass");
     const SMAAPass = resolveConstructor(addons?.SMAAPass, "SMAAPass");
+    const BokehPass = resolveConstructor(addons?.BokehPass, "BokehPass");
     if (![EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass].every(value => typeof value === "function")) {
       throw new Error("Required Three.js post-processing addons are unavailable.");
     }
@@ -381,6 +387,53 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
       applyProfile();
       if (gradePass?.uniforms?.uReducedFlash) gradePass.uniforms.uReducedFlash.value = reducedFlash ? 1 : 0;
     },
+    setPhotoMode(enabled, focusDistance = 24) {
+      const requested = !!enabled;
+      if (!requested) {
+        if (bokehPass) {
+          try { composer?.removePass?.(bokehPass); } catch (error) {
+            warn("Photo Mode depth-of-field pass could not be detached cleanly.", error);
+          }
+          try { bokehPass.dispose?.(); } catch {}
+          bokehPass = null;
+        }
+        photoMode = false;
+        return false;
+      }
+      if (!this.isEnabled() || typeof BokehPass !== "function") return false;
+      const focus = Math.max(4, Math.min(160, Number(focusDistance) || 24));
+      if (bokehPass) {
+        if (bokehPass.uniforms?.focus) bokehPass.uniforms.focus.value = focus;
+        if (bokehPass.uniforms?.aperture) bokehPass.uniforms.aperture.value = 0.000035;
+        photoMode = true;
+        return true;
+      }
+      try {
+        bokehPass = new BokehPass(options.scene, options.camera, {
+          focus,
+          aperture: 0.000035,
+          maxblur: reducedFlash ? 0.003 : 0.006,
+          width: Math.max(1, Math.round(width * pixelRatio)),
+          height: Math.max(1, Math.round(height * pixelRatio))
+        });
+        const outputIndex = composer?.passes?.indexOf(outputPass) ?? -1;
+        if (outputIndex >= 0 && composer?.insertPass) composer.insertPass(bokehPass, outputIndex);
+        else {
+          bokehPass.dispose?.();
+          bokehPass = null;
+          return false;
+        }
+        photoMode = true;
+        return true;
+      } catch (error) {
+        try { bokehPass?.dispose?.(); } catch {}
+        bokehPass = null;
+        photoMode = false;
+        warn("Photo Mode depth-of-field is unavailable; the normal cinematic image remains active.", error);
+        return false;
+      }
+    },
+    getPhotoMode: () => photoMode,
     setSize(nextWidth, nextHeight, nextPixelRatio = pixelRatio) {
       const w = Math.max(1, Math.floor(nextWidth || width));
       const h = Math.max(1, Math.floor(nextHeight || height));
@@ -391,6 +444,7 @@ export async function createPostProcessingPipeline(THREE, renderer, options = {}
         composer?.setSize(w, h);
         bloomPass?.resolution?.set?.(Math.max(1, Math.round(w * pixelRatio)), Math.max(1, Math.round(h * pixelRatio)));
         if (smaaPass?.setSize) smaaPass.setSize(w * pixelRatio, h * pixelRatio);
+        if (bokehPass?.setSize) bokehPass.setSize(w * pixelRatio, h * pixelRatio);
       } catch (error) {
         warn("Post-processing resize failed; direct rendering remains active.", error);
         failed = true;
